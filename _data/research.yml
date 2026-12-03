@@ -1,0 +1,122 @@
+- id: csp
+  style: dark
+  kicker: Crystal Structure Prediction
+  heading:
+    en: CSP and Materials Discovery
+    zh: 晶体结构预测与材料发现
+  description:
+    en: "Accelerating candidate relaxation and screening to explore stable phases across compositions and pressures, and discover materials with superconducting, optical, and mechanical properties."
+    zh: "加速候选结构的弛豫与筛选，探索不同组成和压力下的稳定相，发现具有超导、光学和力学性能的新材料。"
+  papers:
+    - title: "Template-guided design of thermodynamically stable sp³-hybridized metal boride with 90 K superconductivity under high pressure"
+      url: https://doi.org/10.1103/b62f-sggp
+      date: "2026-05-14"
+      summary:
+        en: "Template-guided design, structure searches, and anharmonic calculations identify a high-pressure-stable Sr₂B₅ covalent superconductor."
+        zh: "结合模板设计、结构搜索和非谐计算，预测高压稳定的 Sr₂B₅ 共价超导体。"
+    - title: "Nitrogen-motif evolution and f-electron-mediated stabilization in high-pressure europium nitrides"
+      url: https://doi.org/10.1103/b975-zqbr
+      date: "2026-09-08"
+      summary:
+        en: "ACNN-assisted structure searches guide high-pressure experiments toward the nitrogen-rich compound EuN₁₂."
+        zh: "通过 ACNN 辅助结构搜索与高压实验，发现富氮化合物 EuN₁₂。"
+    - title: "Promising Room-Temperature Superconductor in the La–Sc–H System at High Pressure"
+      url: https://doi.org/10.1021/jacs.6c05374
+      date: "2026-07-13"
+      summary:
+        en: "Machine-learning-accelerated structure searches identify La₂ScH₃₆₋ₓ as a candidate for an experimentally observed secondary phase."
+        zh: "通过机器学习加速结构搜索，提出 La₂ScH₃₆₋ₓ 作为实验观察到的第二相的候选结构。"
+    - title: "Accelerating the Discovery of Deep-Ultraviolet Nonlinear Optical Materials by Combining Machine Learning Interatomic Potentials with First-Principles Calculations: A Case of LiB₂O₃F"
+      url: https://doi.org/10.1021/acs.cgd.6c00461
+      date: "2026-08-13"
+      summary:
+        en: "Machine-learning-potential-assisted searches and first-principles calculations uncover promising deep-ultraviolet nonlinear optical structures."
+        zh: "将机器学习势结构搜索与第一性原理计算结合，筛选深紫外非线性光学晶体。"
+    - title: "Design of deep-ultraviolet nonlinear optical BePNO₂ guided by non-π-conjugated NLO-active unit"
+      url: https://doi.org/10.1016/j.commt.2026.100061
+      date: "2026-07-08"
+      summary:
+        en: "Functional-unit-guided structure searches explore deep-ultraviolet optical materials in the Be–P–N–O system."
+        zh: "从功能基元出发，探索 Be–P–N–O 体系中的深紫外光学材料。"
+    - title: "Pressure-driven superconductivity and unexpected semiconducting behavior in Li-Pt electrides"
+      url: https://doi.org/10.1103/d24s-yf7c
+      date: "2026-06-17"
+      summary:
+        en: "High-pressure structure prediction reveals superconducting and semiconducting phases in lithium-rich Li–Pt electrides."
+        zh: "预测高压 Li–Pt 电子化合物，揭示其超导与半导体性质。"
+    - title: "Phase stability and mechanical properties of Ti–X alloys (X = Ag, Au, Pt, and Ir) from first-principles calculations"
+      url: https://doi.org/10.1016/j.physb.2026.419085
+      date: "2026-07-17"
+      summary:
+        en: "ACNN-accelerated structure searches identify new stable Ti-based intermetallic compounds and assess their mechanical properties."
+        zh: "利用 ACNN 加速的结构搜索，发现新的稳定 Ti 基金属间化合物并研究其力学性能。"
+    - title: "Pressure-driven structural evolution, superconductivity, and anisotropic ideal strength of Nb₃Si"
+      url: https://doi.org/10.1039/d6cp02358d
+      date: "2026-09-02"
+      summary:
+        en: "ACNN-assisted structural screening connects pressure-induced phases of Nb₃Si with their superconducting and mechanical response."
+        zh: "通过 ACNN 辅助筛选，揭示 Nb₃Si 的压力诱导结构变化及其超导和力学性能关联。"
+    - title: "Concurrent superconductivity and ultrahardness in pressure-induced BC₁₉"
+      url: https://doi.org/10.1016/j.supcon.2025.100213
+      date: "2025-11-27"
+      summary:
+        en: "ACNN-based structure searches identify a diamond-like BC₁₉ phase combining predicted superconductivity and superhardness."
+        zh: "利用 ACNN 结构搜索，预测兼具超导与超硬性质的类金刚石 BC₁₉ 相。"
+
+- id: dynamics
+  style: blue
+  kicker: Molecular Dynamics
+  heading:
+    en: Molecular Dynamics and Phase Transitions
+    zh: 分子动力学与相变
+  description:
+    en: "Extending the size and time scales of atomistic simulations to investigate melting, polarization switching, and ionic transport."
+    zh: "扩展原子模拟的尺寸与时间尺度，研究熔化、极化翻转和离子迁移过程中的微观机制。"
+  papers:
+    - title: "Domain-Wall-Mediated Polarization Switching in Ferroelectric AlScN: Strain Relief and Field-Dependent Dynamics"
+      url: https://doi.org/10.1103/s8qs-nnzg
+      date: "2026-05-20"
+      summary:
+        en: "Machine-learning molecular dynamics reveals how domain walls relieve strain and govern electric-field-dependent polarization switching."
+        zh: "通过机器学习分子动力学，研究畴壁如何释放应变并控制不同电场下的极化翻转。"
+    - title: "Quantum melting behavior of dense solid hydrogen from large-scale machine-learned potential simulations"
+      url: https://doi.org/10.1103/47cf-cj2s
+      date: "2026-05-11"
+      summary:
+        en: "Large-scale simulations with a potential trained on quantum Monte Carlo data explore the melting behavior of dense hydrogen."
+        zh: "利用量子蒙特卡洛数据训练的势开展大规模模拟，探索致密氢的熔化行为。"
+    - title: "Machine-Learning-Accelerated Discovery of High-Performance Na₅X(Si/Ge)₄O₁₂ (X = Y, Ln, Bi) Solid-State Electrolytes"
+      url: https://doi.org/10.1021/acsenergylett.6c00251
+      date: "2026-04-02"
+      summary:
+        en: "Screening and transport simulations link local structure and migration landscapes to sodium-ion conductivity."
+        zh: "筛选钠离子固态电解质，并解析局域结构、迁移能量景观与离子电导率的关系。"
+
+- id: phonons
+  style: light
+  kicker: Phonons and Anharmonicity
+  heading:
+    en: Phonons, Anharmonicity, and Superconductivity
+    zh: 声子、非谐效应与超导
+  description:
+    en: "Combining machine-learning potentials with vibrational calculations to investigate how quantum anharmonicity affects phase stability, electron–phonon coupling, and superconductivity."
+    zh: "将机器学习势与振动性质计算结合，研究量子非谐效应对相稳定性、电子—声子耦合和超导性质的影响。"
+  papers:
+    - title: "Revisiting phase stability and superconductivity in Ca-H superhydrides with anharmonic effects"
+      url: https://doi.org/10.1103/f2gj-48tg
+      date: "2026-05-22"
+      summary:
+        en: "Anharmonic and temperature effects revise the stability ranges of superconducting Ca–H phases."
+        zh: "考虑非谐与温度效应，重新确定 Ca–H 超氢化物的稳定范围。"
+    - title: "Bonding insights for hydrogen-based superconductors: Nearly free electrons from rare earth 4f orbitals"
+      url: https://doi.org/10.1103/nh6l-p322
+      date: "2026-04-07"
+      summary:
+        en: "Structure prediction and quantum anharmonic calculations connect bonding, stability, and superconductivity in CeSc₂H₂₄."
+        zh: "结合结构预测与量子非谐计算，研究 CeSc₂H₂₄ 的成键、稳定性与超导性质。"
+    - title: "The impact of ionic anharmonicity on superconductivity in metal-stuffed B-C clathrates"
+      url: https://www.nature.com/articles/s41524-025-01816-x
+      date: "2025-11-20"
+      summary:
+        en: "An ACNN-accelerated SSCHA workflow reveals how ionic quantum and anharmonic effects stabilize B–C clathrates and modify their superconductivity."
+        zh: "利用 ACNN 加速 SSCHA 计算，揭示离子量子与非谐效应如何稳定 B–C 笼状化合物并改变其超导性质。"

@@ -1,0 +1,17 @@
+{% assign language = page.lang | default: 'en' %}
+<div class="research-grid">
+  {% for group in site.data.research %}
+  <section class="research-card research-card--{{ group.style }}" aria-labelledby="research-{{ group.id }}">
+    <p class="research-kicker">{{ group.kicker }}</p>
+    <h2 id="research-{{ group.id }}">{{ group.heading[language] }}</h2>
+    <p>{{ group.description[language] }}</p>
+    <div class="research-window" role="region" aria-labelledby="research-{{ group.id }}" tabindex="0">
+      <ul class="research-papers">
+        {% for paper in group.papers %}
+        {% include research-paper.html paper=paper language=language %}
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+  {% endfor %}
+</div>

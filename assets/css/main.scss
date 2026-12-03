@@ -152,8 +152,10 @@ $acnn-blue: #063E72;
 }
 
 .research-card {
+  display: flex;
+  flex-direction: column;
   flex: 0 0 min(78vw, 1040px);
-  min-height: 36rem;
+  height: 36rem;
   padding: 3rem;
   border-radius: 6px;
   background: #f5f5f7;
@@ -176,12 +178,43 @@ $acnn-blue: #063E72;
 
 .research-card ul {
   max-width: 45rem;
-  margin-top: 2.4rem;
+  margin: 0;
   padding-inline-start: 1.1rem;
 }
 
+.research-card > :not(.research-window) {
+  flex-shrink: 0;
+}
+
+.research-window {
+  flex: 1;
+  min-height: 0;
+  margin-top: 1.4rem;
+  padding: 0.15rem 0.6rem 0.5rem 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: currentColor transparent;
+}
+
+.research-window:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
 .research-card li + li {
-  margin-top: 0.8rem;
+  margin-top: 1.4rem;
+}
+
+.research-meta {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: inherit;
+}
+
+.research-card .research-summary {
+  margin: 0.35rem 0 0;
+  font-size: inherit;
 }
 
 .research-card a {
@@ -189,6 +222,11 @@ $acnn-blue: #063E72;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
+}
+
+.research-card--dark ::selection {
+  color: #1d1d1f;
+  background: #e5e5e7;
 }
 
 .research-kicker {
@@ -216,7 +254,7 @@ $acnn-blue: #063E72;
 
   .research-card {
     flex-basis: 86vw;
-    min-height: 34rem;
+    height: 34rem;
     padding: 1.5rem;
   }
 
