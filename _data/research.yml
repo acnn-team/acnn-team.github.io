@@ -73,24 +73,24 @@
     en: "Extending the size and time scales of atomistic simulations to investigate melting, polarization switching, and ionic transport."
     zh: "扩展原子模拟的尺寸与时间尺度，研究熔化、极化翻转和离子迁移过程中的微观机制。"
   papers:
-    - title: "Domain-Wall-Mediated Polarization Switching in Ferroelectric AlScN: Strain Relief and Field-Dependent Dynamics"
-      url: https://doi.org/10.1103/s8qs-nnzg
-      date: "2026-05-20"
-      summary:
-        en: "Machine-learning molecular dynamics reveals how domain walls relieve strain and govern electric-field-dependent polarization switching."
-        zh: "通过机器学习分子动力学，研究畴壁如何释放应变并控制不同电场下的极化翻转。"
-    - title: "Quantum melting behavior of dense solid hydrogen from large-scale machine-learned potential simulations"
-      url: https://doi.org/10.1103/47cf-cj2s
-      date: "2026-05-11"
-      summary:
-        en: "Large-scale simulations with a potential trained on quantum Monte Carlo data explore the melting behavior of dense hydrogen."
-        zh: "利用量子蒙特卡洛数据训练的势开展大规模模拟，探索致密氢的熔化行为。"
     - title: "Machine-Learning-Accelerated Discovery of High-Performance Na₅X(Si/Ge)₄O₁₂ (X = Y, Ln, Bi) Solid-State Electrolytes"
       url: https://doi.org/10.1021/acsenergylett.6c00251
       date: "2026-04-02"
       summary:
         en: "Screening and transport simulations link local structure and migration landscapes to sodium-ion conductivity."
         zh: "筛选钠离子固态电解质，并解析局域结构、迁移能量景观与离子电导率的关系。"
+    - title: "Quantum melting behavior of dense solid hydrogen from large-scale machine-learned potential simulations"
+      url: https://doi.org/10.1103/47cf-cj2s
+      date: "2026-05-11"
+      summary:
+        en: "Large-scale simulations with a potential trained on quantum Monte Carlo data explore the melting behavior of dense hydrogen."
+        zh: "利用量子蒙特卡洛数据训练的势开展大规模模拟，探索致密氢的熔化行为。"
+    - title: "Domain-Wall-Mediated Polarization Switching in Ferroelectric AlScN: Strain Relief and Field-Dependent Dynamics"
+      url: https://doi.org/10.1103/s8qs-nnzg
+      date: "2026-05-20"
+      summary:
+        en: "Machine-learning molecular dynamics reveals how domain walls relieve strain and govern electric-field-dependent polarization switching."
+        zh: "通过机器学习分子动力学，研究畴壁如何释放应变并控制不同电场下的极化翻转。"
 
 - id: phonons
   style: light
@@ -102,6 +102,12 @@
     en: "Combining machine-learning potentials with vibrational calculations to investigate how quantum anharmonicity affects phase stability, electron–phonon coupling, and superconductivity."
     zh: "将机器学习势与振动性质计算结合，研究量子非谐效应对相稳定性、电子—声子耦合和超导性质的影响。"
   papers:
+    - title: "The impact of ionic anharmonicity on superconductivity in metal-stuffed B-C clathrates"
+      url: https://www.nature.com/articles/s41524-025-01816-x
+      date: "2025-11-20"
+      summary:
+        en: "An ACNN-accelerated SSCHA workflow reveals how ionic quantum and anharmonic effects stabilize B–C clathrates and modify their superconductivity."
+        zh: "利用 ACNN 加速 SSCHA 计算，揭示离子量子与非谐效应如何稳定 B–C 笼状化合物并改变其超导性质。"
     - title: "Revisiting phase stability and superconductivity in Ca-H superhydrides with anharmonic effects"
       url: https://doi.org/10.1103/f2gj-48tg
       date: "2026-05-22"
@@ -114,9 +120,3 @@
       summary:
         en: "Structure prediction and quantum anharmonic calculations connect bonding, stability, and superconductivity in CeSc₂H₂₄."
         zh: "结合结构预测与量子非谐计算，研究 CeSc₂H₂₄ 的成键、稳定性与超导性质。"
-    - title: "The impact of ionic anharmonicity on superconductivity in metal-stuffed B-C clathrates"
-      url: https://www.nature.com/articles/s41524-025-01816-x
-      date: "2025-11-20"
-      summary:
-        en: "An ACNN-accelerated SSCHA workflow reveals how ionic quantum and anharmonic effects stabilize B–C clathrates and modify their superconductivity."
-        zh: "利用 ACNN 加速 SSCHA 计算，揭示离子量子与非谐效应如何稳定 B–C 笼状化合物并改变其超导性质。"

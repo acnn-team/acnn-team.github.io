@@ -7,12 +7,11 @@ lang-ref: contact
 permalink: /contact/
 ---
 
-For questions about ACNN, please contact the project maintainers or contributors listed in the documentation.
+For questions about ACNN, please contact:
+
+**Jiaxiang Li**<br>
+[jiaxiang22@mails.jlu.edu.cn](mailto:jiaxiang22@mails.jlu.edu.cn)
 
 ## Contributors
 
 See the [contributor page]({{ '/getting-started/contributor/' | relative_url }}) for the current contributor list.
-
-## Documentation Feedback
-
-If you find an issue in the documentation, please report it through the project repository or contact the maintainers directly.
