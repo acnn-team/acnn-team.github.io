@@ -18,9 +18,6 @@ permalink: /zh/download/
     <a class="download-link" href="{{ current.checksum_url | relative_url }}">SHA256 校验文件</a>
     <a class="download-link" href="{{ '/zh/installation/' | relative_url }}">查看安装方法</a>
   </div>
-  {% if site.data.download_tracking.base_url != '' and site.data.download_tracking.base_url %}
-  <p class="release-status">为统计软件下载情况，下载请求会记录时间、来源 IP 地址、国家及软件包版本。</p>
-  {% endif %}
 </section>
 
 <section class="release-current">

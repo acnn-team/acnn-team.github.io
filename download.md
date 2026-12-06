@@ -18,9 +18,6 @@ permalink: /download/
     <a class="download-link" href="{{ current.checksum_url | relative_url }}">{{ current.checksum_label }}</a>
     <a class="download-link" href="{{ '/getting-started/installation/' | relative_url }}">Installation guide</a>
   </div>
-  {% if site.data.download_tracking.base_url != '' and site.data.download_tracking.base_url %}
-  <p class="release-status">Download requests are recorded with the time, source IP address, country, and package version for download statistics.</p>
-  {% endif %}
 </section>
 
 <section class="release-current">

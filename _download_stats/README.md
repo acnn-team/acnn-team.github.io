@@ -4,7 +4,12 @@ The public Worker records download requests in a private Cloudflare D1 database,
 then returns a non-cacheable redirect to the original GitHub Pages archive.
 No archive is copied to Cloudflare. The Worker exposes no statistics or IP-list API.
 
-Each GET records UTC time, source IP, country (if available), version and filename.
+Each GET records UTC time, source IP, country (two-letter code), region,
+region code, city, latitude, longitude (when available), version and filename.
+Location comes directly from Cloudflare's incoming `request.cf` metadata; it does
+not call an external geocoding service or request browser/GPS location. Missing
+values stay NULL. Coordinates describe approximate IP location, not a person's
+physical address, and VPNs/proxies can locate the network exit instead.
 HEAD requests and health checks are not recorded. Requests without an edge-provided
 IP are redirected without recording. Database errors do not block downloads.
 These are request counts, not completed downloads or unique people. Direct archive
@@ -22,6 +27,10 @@ npm test
 npx wrangler deploy --dry-run --outdir .wrangler/dry-run
 ```
 
+For a fresh local database, run `npx wrangler d1 execute acnn-download-stats --local --file=schema.sql`,
+then `npm run dev`. For a local database created before the location fields,
+apply `migrations/0002_add_location.sql` once with `--local --file=...` instead.
+
 `downloads.json` is generated from `../_data/releases.yml`. Regenerate it when
 adding releases. This directory starts with `_` so Jekyll does not publish it.
 
@@ -38,6 +47,22 @@ Put the returned database ID in `wrangler.jsonc`, then:
 npx wrangler d1 execute acnn-download-stats --remote --file=schema.sql
 npm run deploy
 ```
+
+For the existing production database, **before deploying this updated Worker**,
+apply the location migration once instead of re-running the CREATE TABLE schema:
+
+```sh
+npx wrangler d1 execute acnn-download-stats --remote --file=migrations/0002_add_location.sql
+```
+
+This adds nullable columns without changing old records. Old requests do not
+have historical city/coordinate data; do not infer their past locations from
+today's geolocation of the same IP.
+
+Production data must be preserved: do not clear, truncate, recreate, or reset
+the production database during tests or releases. Run synthetic tests locally.
+Validate production using read-only queries or identifiable requests that remain
+in the download history; do not automatically delete records afterward.
 
 Test `/health`, a HEAD request to a known `/download/FILENAME`, and one GET.
 Verify that only the GET added a row. Set `_data/download_tracking.yml:base_url`
@@ -61,4 +86,18 @@ npx wrangler d1 execute acnn-download-stats --remote --command="SELECT * FROM do
 ```
 
 The timestamps are UTC. Cloudflare's country value describes the source IP;
-institutional NATs, VPNs and proxies affect IP-based statistics.
+institutional NATs, VPNs and proxies affect IP-based statistics. IPs may also
+change over time, so distinct IP counts are not distinct user counts.
+
+For a country map, aggregate `SELECT country, COUNT(*) AS requests FROM download_requests GROUP BY country`.
+For city points, use:
+
+```sql
+SELECT country, region, region_code, city, latitude, longitude, COUNT(*) AS requests
+FROM download_requests
+WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+GROUP BY country, region, region_code, city, latitude, longitude;
+```
+
+The [Cloudflare Request documentation](https://developers.cloudflare.com/workers/runtime-apis/request/)
+describes these optional IP location fields.
