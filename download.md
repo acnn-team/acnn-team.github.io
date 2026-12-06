@@ -14,10 +14,13 @@ permalink: /download/
   <h2>Download ACNN-CSP and review release updates.</h2>
   <p>ACNN-CSP is currently distributed directly from this website as a Linux x86-64 local Conda channel archive. The archive installs ACNN executables, ACNN-Relax, crystal-structure prediction utilities, workflow tools, and declared runtime dependencies.</p>
   <div class="download-actions">
-    <a class="download-button" href="{{ current.download_url | relative_url }}">{{ current.download_label }}</a>
+    <a class="download-button" href="{% include download-url.html path=current.download_url %}">{{ current.download_label }}</a>
     <a class="download-link" href="{{ current.checksum_url | relative_url }}">{{ current.checksum_label }}</a>
     <a class="download-link" href="{{ '/getting-started/installation/' | relative_url }}">Installation guide</a>
   </div>
+  {% if site.data.download_tracking.base_url != '' and site.data.download_tracking.base_url %}
+  <p class="release-status">Download requests are recorded with the time, source IP address, country, and package version for download statistics.</p>
+  {% endif %}
 </section>
 
 <section class="release-current">
@@ -105,7 +108,7 @@ permalink: /download/
         {% endif %}
         <div class="release-history-links">
           {% if release.download_url %}
-            <a href="{{ release.download_url | relative_url }}">Download</a>
+            <a href="{% include download-url.html path=release.download_url %}">Download</a>
           {% endif %}
           {% if release.checksum_url %}
             <a href="{{ release.checksum_url | relative_url }}">SHA256 checksum</a>

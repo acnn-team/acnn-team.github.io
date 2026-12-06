@@ -1,0 +1,6 @@
+{%- assign tracking_base = site.data.download_tracking.base_url | default: '' -%}
+{%- if tracking_base != '' -%}
+  {{- tracking_base -}}/download/{{- include.path | split: '/' | last -}}
+{%- else -%}
+  {{- include.path | relative_url -}}
+{%- endif -%}

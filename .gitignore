@@ -5,3 +5,8 @@ _site/
 .DS_Store
 .idea/
 .local-preview/
+_download_stats/node_modules/
+_download_stats/.wrangler/
+_download_stats/.env*
+_download_stats/.dev.vars*
+_download_stats/exports/

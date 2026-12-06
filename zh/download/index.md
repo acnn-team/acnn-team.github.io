@@ -14,10 +14,13 @@ permalink: /zh/download/
   <h2>下载 ACNN-CSP，并查看版本更新记录。</h2>
   <p>ACNN-CSP 目前直接通过官网提供下载，发布形式为 Linux x86-64 本地 Conda channel 压缩包。该压缩包包含 ACNN 可执行程序、ACNN-Relax、晶体结构预测工具、工作流工具和声明的运行时依赖。</p>
   <div class="download-actions">
-    <a class="download-button" href="{{ current.download_url | relative_url }}">下载 ACNN-CSP {{ current.version }}</a>
+    <a class="download-button" href="{% include download-url.html path=current.download_url %}">下载 ACNN-CSP {{ current.version }}</a>
     <a class="download-link" href="{{ current.checksum_url | relative_url }}">SHA256 校验文件</a>
     <a class="download-link" href="{{ '/zh/installation/' | relative_url }}">查看安装方法</a>
   </div>
+  {% if site.data.download_tracking.base_url != '' and site.data.download_tracking.base_url %}
+  <p class="release-status">为统计软件下载情况，下载请求会记录时间、来源 IP 地址、国家及软件包版本。</p>
+  {% endif %}
 </section>
 
 <section class="release-current">
@@ -105,7 +108,7 @@ permalink: /zh/download/
         {% endif %}
         <div class="release-history-links">
           {% if release.download_url %}
-            <a href="{{ release.download_url | relative_url }}">下载</a>
+            <a href="{% include download-url.html path=release.download_url %}">下载</a>
           {% endif %}
           {% if release.checksum_url %}
             <a href="{{ release.checksum_url | relative_url }}">SHA256 校验文件</a>

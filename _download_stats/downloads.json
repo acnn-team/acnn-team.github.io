@@ -1,0 +1,14 @@
+{
+  "acnn-csp-1.1.0-linux-64-conda-channel.tar.gz": {
+    "version": "1.1.0",
+    "url": "https://acnn-team.github.io/assets/downloads/acnn-csp-1.1.0-linux-64-conda-channel.tar.gz"
+  },
+  "acnn-csp-1.0.1-linux-64-conda-channel.tar.gz": {
+    "version": "1.0.1",
+    "url": "https://acnn-team.github.io/assets/downloads/acnn-csp-1.0.1-linux-64-conda-channel.tar.gz"
+  },
+  "acnn-csp-1.0.0-linux-64-conda-channel.tar.gz": {
+    "version": "1.0.0",
+    "url": "https://acnn-team.github.io/assets/downloads/acnn-csp-1.0.0-linux-64-conda-channel.tar.gz"
+  }
+}
