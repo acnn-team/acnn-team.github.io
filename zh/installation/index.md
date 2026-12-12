@@ -8,61 +8,54 @@ sidebar:
   nav: "docs"
 ---
 
-ACNN 可以通过发布的 Conda 包安装，也可以从源码构建。对大多数用户来说，Conda 包是推荐方式，因为它会安装 ACNN 主要可执行程序、ACNN-Relax、工作流工具，以及大多数 ACNN 任务所需的运行库。
+{% assign release = site.data.releases.current %}
 
-## Conda 包安装
+推荐安装适用于 Linux x86-64 的 **ACNN-CSP {{ release.version }}**。Conda 套件包含 ACNN、ACNN-Relax、AIRSS、工作流工具及声明的运行时依赖。
 
-Conda 安装完成后，环境中包含：
+## 系统要求
 
-- **ACNN** — 神经网络原子间势
-- **ACNN-Relax** — 结构优化引擎
-- **Workflow utilities** — 数据库和工作流管理脚本
-- **Runtime dependencies** — LibTorch、OpenBLAS 以及其他必需运行库
+- Linux x86-64，**glibc 2.17 或更新版本**。
+- Conda 或 Miniforge。
+- 安装依赖时能够访问 conda-forge。channel 压缩包包含 ACNN 发行包，并不是完整的离线环境。
 
----
+使用 VASP、ARES、赝势或 CALYPSO 时，需要单独准备对应程序和文件。PyXtal、ASE-GA、Phonopy 和 SeeK-path 由 Conda 安装。随机结构生成推荐使用 CALYPSO，也可以在部署时选择 PyXtal。
 
-### 系统要求
+## 安装发行版
 
-- Linux (x86_64)
-- glibc >= 2.17
-- Conda 或 Miniforge
-- 可以从 **conda-forge** 下载包的网络环境（仅安装时需要）
+### 1. 下载并校验
 
----
-
-### 安装
-
-#### 1. 下载并校验发布的 Conda channel
-
-从[下载页面]({{ '/zh/download/' | relative_url }})下载这两个文件：
+从[下载页面]({{ '/zh/download/' | relative_url }})获取以下两个文件：
 
 ```text
-acnn-csp-1.1.0-linux-64-conda-channel.tar.gz
-acnn-csp-1.1.0-linux-64-conda-channel.tar.gz.sha256
+acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz
+acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz.sha256
 ```
 
-将它们放在同一目录后，先校验压缩包：
+放在同一目录后运行：
 
 ```bash
-sha256sum -c \
-  acnn-csp-1.1.0-linux-64-conda-channel.tar.gz.sha256
+sha256sum -c acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz.sha256
 ```
 
-预期结果：
+预期输出：
 
 ```text
-acnn-csp-1.1.0-linux-64-conda-channel.tar.gz: OK
+acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz: OK
 ```
 
----
+安装包的 SHA256 为：
 
-#### 2. 解压发布的 Conda channel
+```text
+{{ release.sha256 }}
+```
+
+### 2. 解压本地 channel
 
 ```bash
-tar xzf acnn-csp-1.1.0-linux-64-conda-channel.tar.gz
+tar xzf acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz
 ```
 
-该命令会生成本地 Conda channel：
+解压后的目录结构：
 
 ```text
 conda-bld/
@@ -70,150 +63,81 @@ conda-bld/
 └── noarch/
 ```
 
----
+### 3. 创建并激活环境
 
-#### 3. 创建新环境
+在包含 `conda-bld/` 的目录中执行：
 
 ```bash
 conda create -n acnn \
-    --override-channels \
-    -c "file://$PWD/conda-bld" \
-    -c conda-forge \
-    acnn-suite=1.1.0
-```
+  --override-channels \
+  -c "file://$PWD/conda-bld" \
+  -c conda-forge \
+  acnn-suite={{ release.version }}
 
----
-
-#### 4. 激活环境
-
-```bash
 conda activate acnn
 ```
 
----
+套件包含 `acnn`、`acnn-workflow`、`airss` 和 `ase-ga`。NumPy、SciPy、ASE、CPU LibTorch、OpenBLAS、PyXtal 1.1.5、Phonopy 2.x、SeeK-path 等依赖由 Conda 解析安装；不需要先手动往环境中补装这些依赖。
 
-### 验证安装
-
-先运行随包提供的检查命令：
+## 验证安装
 
 ```bash
 acnn-check
+check_airss
 ```
 
-预期结果：
+第一个检查应以以下内容结束：
 
 ```text
 ACNN-CSP check passed.
 ```
 
-也可以进一步确认主要可执行程序可以被找到：
+检查已安装的工具：
 
 ```bash
-which acnn
-which acnn_relax
-
-which safe_sbatch
-which acnn_deploy
-which acnn_xtalgen
-which acnn_builddb
-which rres
+command -v acnn acnn_relax acnn_deploy acnn_sbatch acnn_scheduler
+command -v acnn_xtalgen acnn_gagen acnn_dedup acnn_phonon
+command -v acnn_dft2seed acnn_ares2xsf
 ```
 
-确认共享库链接正常：
+检查是否缺少动态库：
 
 ```bash
-ldd $(which acnn) | grep "not found"
-
-ldd $(which acnn_relax) | grep "not found"
+ldd "$(command -v acnn)" | grep "not found"
+ldd "$(command -v acnn_relax)" | grep "not found"
 ```
 
-这两个命令都应该**没有任何输出**。
+这两条命令都应没有输出。
 
----
+## 部署工作流
 
-### 已安装组件
-
-#### ACNN
-
-```text
-acnn
-acnn_relax
+```console
+$ acnn_deploy \
+    -p 40 \
+    -s SrB \
+    -b Sr-Sr=2.075,Sr-B=1.671,B-B=1.267 \
+    -n amd9654 \
+    -e vasp
 ```
 
----
+默认调度系统为 Slurm。Torque 加 `-S torque`；单个已分配节点或独占服务器加 `-S bash`。五个必需参数不变，`-n` 为原生队列名，Bash 模式不会用它提交调度作业。加 `-g pyxtal` 可以选择包内的 PyXtal 生成器。
 
-#### Workflow Utilities
+启动前检查生成脚本中的环境路径、DFT 可执行程序和赝势。在线/离线配置见[结构预测教程]({{ '/zh/tutorials/crystal-structure-prediction/' | relative_url }})，独立命令见[工具参考]({{ '/zh/technical-reference/utilities/' | relative_url }})。
 
-```text
-safe_sbatch
-rres
-acnn_builddb
-acnn_deploy
-acnn_xtalgen
-...
-```
+## 排查问题和卸载
 
----
+反馈安装问题时，请提供 `conda info`、`conda list`、`acnn-check` 和上述 `ldd` 输出。glibc 过旧时，应选择兼容的 Linux 系统，而不是任意追加 `LD_LIBRARY_PATH`。
 
-### 运行时依赖
-
-以下运行库会在安装过程中由 Conda 自动安装：
-
-- LibTorch (CPU)
-- OpenBLAS
-- PyXtal 1.1.5 及其 Python 依赖
-
-不需要手动安装这些依赖。CALYPSO 为推荐的结构生成器，使用它时需另外安装 `calypso.x`。
-
----
-
-### 从 ACNN-CSP 1.0.x 更新
-
-解压 1.1.0 channel 压缩包后，可以用下面的命令更新已有环境：
-
-```bash
-conda activate acnn
-
-conda install \
-    --override-channels \
-    -c "file://$PWD/conda-bld" \
-    -c conda-forge \
-    acnn-suite=1.1.0
-
-acnn-check
-```
-
----
-
-### 删除
-
-删除 Conda 环境：
+删除不再使用的环境：
 
 ```bash
 conda env remove -n acnn
 ```
 
----
-
-### 故障排查
-
-如果安装或运行失败，反馈问题时请附上以下命令的输出：
-
-```bash
-conda info
-
-conda list
-
-which acnn
-which acnn_relax
-
-ldd $(which acnn)
-ldd $(which acnn_relax)
-```
-
----
-
 ## 源码安装
+
+本节用于构建 ACNN 命令行核心程序；需要发行版配套的 Python/ASE 接口和 Phonopy 工具时，请使用上面的 Conda 套件。
+
 
 ACNN 已在 x86_64 Linux 平台上完成测试。
 
@@ -240,7 +164,7 @@ torchdemo-v3/src/utilities.h
 torchdemo-v3/src/utilsnnp.cpp
 torchdemo-v3/src/utilsnnp.h
 
-$ cd torchdemo
+$ cd torchdemo-v3
 ```
 
 修改 `prefix.cmake`，指定依赖包路径：
@@ -262,7 +186,7 @@ $ cmake -B build
 $ cmake --build build --target acnn
 ```
 
-可执行文件会生成在 `torchdemo/build` 中。可以考虑将该目录加入 `$PATH`：
+可执行文件会生成在 `torchdemo-v3/build` 中。可以考虑将该目录加入 `$PATH`：
 
 ```console
 export PATH=$(pwd)/build:$PATH

@@ -8,61 +8,54 @@ sidebar:
   nav: "docs"
 ---
 
-ACNN can be installed either from the released Conda package or from source. The Conda package is the recommended path for most users because it installs the main ACNN executables, ACNN-Relax, workflow utilities, and the runtime libraries required by most ACNN tasks.
+{% assign release = site.data.releases.current %}
 
-## Conda Package
+The recommended installation is **ACNN-CSP {{ release.version }}** for Linux x86-64. The Conda suite installs ACNN, ACNN-Relax, AIRSS, workflow utilities, and their declared runtime dependencies.
 
-After Conda installation, the environment includes
+## System requirements
 
-- **ACNN** — Neural-network interatomic potential
-- **ACNN-Relax** — Structure relaxation engine
-- **Workflow utilities** — Database and workflow management scripts
-- **Runtime dependencies** — LibTorch, OpenBLAS, and other required libraries
+- Linux x86-64, with **glibc 2.17 or newer**.
+- Conda or Miniforge.
+- Access to conda-forge while installing dependencies. The channel archive contains ACNN packages, not a complete offline environment.
 
----
+VASP or ARES, pseudopotentials, and CALYPSO are installed separately when used. PyXtal, ASE-GA, Phonopy and SeeK-path are provided through the Conda dependencies. CALYPSO is recommended for random structure generation; PyXtal can be selected at deployment.
 
-### System Requirements
+## Install the release
 
-- Linux (x86_64)
-- glibc >= 2.17
-- Conda or Miniforge
-- Internet access to download packages from **conda-forge** (required only during installation)
-
----
-
-### Installation
-
-#### 1. Download and verify the released Conda channel
+### 1. Download and verify
 
 Download both files from the [Download page]({{ '/download/' | relative_url }}):
 
 ```text
-acnn-csp-1.1.0-linux-64-conda-channel.tar.gz
-acnn-csp-1.1.0-linux-64-conda-channel.tar.gz.sha256
+acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz
+acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz.sha256
 ```
 
-Place them in the same directory, then verify the archive.
+Keep them in the same directory and run:
 
 ```bash
-sha256sum -c \
-  acnn-csp-1.1.0-linux-64-conda-channel.tar.gz.sha256
+sha256sum -c acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz.sha256
 ```
 
 Expected result:
 
 ```text
-acnn-csp-1.1.0-linux-64-conda-channel.tar.gz: OK
+acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz: OK
 ```
 
----
+The archive SHA256 is:
 
-#### 2. Extract the released Conda channel
+```text
+{{ release.sha256 }}
+```
+
+### 2. Extract the local channel
 
 ```bash
-tar xzf acnn-csp-1.1.0-linux-64-conda-channel.tar.gz
+tar xzf acnn-csp-{{ release.version }}-linux-64-conda-channel.tar.gz
 ```
 
-This creates the local Conda channel
+The resulting layout is:
 
 ```text
 conda-bld/
@@ -70,150 +63,81 @@ conda-bld/
 └── noarch/
 ```
 
----
+### 3. Create and activate an environment
 
-#### 3. Create a new environment
+From the directory containing `conda-bld/`:
 
 ```bash
 conda create -n acnn \
-    --override-channels \
-    -c "file://$PWD/conda-bld" \
-    -c conda-forge \
-    acnn-suite=1.1.0
-```
+  --override-channels \
+  -c "file://$PWD/conda-bld" \
+  -c conda-forge \
+  acnn-suite={{ release.version }}
 
----
-
-#### 4. Activate the environment
-
-```bash
 conda activate acnn
 ```
 
----
+The suite includes `acnn`, `acnn-workflow`, `airss` and `ase-ga`. NumPy, SciPy, ASE, CPU LibTorch, OpenBLAS, PyXtal 1.1.5, Phonopy 2.x, SeeK-path and other declared dependencies are resolved by Conda; do not install them manually into the environment before running the checks.
 
-### Verify Installation
-
-Run the bundled check command first.
+## Verify installation
 
 ```bash
 acnn-check
+check_airss
 ```
 
-Expected result:
+The first check must end with:
 
 ```text
 ACNN-CSP check passed.
 ```
 
-You can also verify that the major executables are available.
+Check the installed tools:
 
 ```bash
-which acnn
-which acnn_relax
-
-which safe_sbatch
-which acnn_deploy
-which acnn_xtalgen
-which acnn_builddb
-which rres
+command -v acnn acnn_relax acnn_deploy acnn_sbatch acnn_scheduler
+command -v acnn_xtalgen acnn_gagen acnn_dedup acnn_phonon
+command -v acnn_dft2seed acnn_ares2xsf
 ```
 
-Verify that shared libraries are correctly linked.
+To inspect missing shared libraries:
 
 ```bash
-ldd $(which acnn) | grep "not found"
-
-ldd $(which acnn_relax) | grep "not found"
+ldd "$(command -v acnn)" | grep "not found"
+ldd "$(command -v acnn_relax)" | grep "not found"
 ```
 
-Both commands should produce **no output**.
+Both commands should produce no output.
 
----
+## Deploy a workflow
 
-### Installed Components
-
-#### ACNN
-
-```text
-acnn
-acnn_relax
+```console
+$ acnn_deploy \
+    -p 40 \
+    -s SrB \
+    -b Sr-Sr=2.075,Sr-B=1.671,B-B=1.267 \
+    -n amd9654 \
+    -e vasp
 ```
 
----
+The default scheduler is Slurm. Add `-S torque` for Torque or `-S bash` for a single allocated node/dedicated server. The five required options remain the same; `-n` is the native queue name and is not used to submit jobs in Bash mode. Add `-g pyxtal` to use the bundled PyXtal generator.
 
-#### Workflow Utilities
+Check generated environment paths, DFT executables and pseudopotentials before starting. Follow the [CSP tutorial]({{ '/tutorials/crystal-structure-prediction/' | relative_url }}) for online/offline configuration and the [utilities reference]({{ '/technical-reference/utilities/' | relative_url }}) for individual commands.
 
-```text
-safe_sbatch
-rres
-acnn_builddb
-acnn_deploy
-acnn_xtalgen
-...
-```
+## Troubleshooting and removal
 
----
+For an installation report, collect `conda info`, `conda list`, `acnn-check` and the `ldd` outputs above. An unsupported old glibc is not fixed by adding arbitrary library directories to `LD_LIBRARY_PATH`; install on a compatible Linux system.
 
-### Runtime Dependencies
-
-The following runtime libraries are installed automatically by Conda during installation.
-
-- LibTorch (CPU)
-- OpenBLAS
-- PyXtal 1.1.5 and its Python dependencies
-
-No manual installation of these dependencies is required. CALYPSO is the recommended structure generator; install `calypso.x` separately when using it.
-
----
-
-### Updating from ACNN-CSP 1.0.x
-
-After extracting the 1.1.0 channel archive, update the existing environment with
-
-```bash
-conda activate acnn
-
-conda install \
-    --override-channels \
-    -c "file://$PWD/conda-bld" \
-    -c conda-forge \
-    acnn-suite=1.1.0
-
-acnn-check
-```
-
----
-
-### Removing
-
-Remove the Conda environment
+To remove an unused environment:
 
 ```bash
 conda env remove -n acnn
 ```
 
----
-
-### Troubleshooting
-
-If installation or execution fails, please include the outputs of the following commands when reporting an issue.
-
-```bash
-conda info
-
-conda list
-
-which acnn
-which acnn_relax
-
-ldd $(which acnn)
-ldd $(which acnn_relax)
-```
-
----
-
 ## Source Installation
+
+This section builds the command-line ACNN core. For the supported Python/ASE interface and Phonopy tools, use the Conda suite above.
+
 
 ACNN has been successfully tested on the x86_64 Linux platform.
 
@@ -239,7 +163,7 @@ x torchdemo-v3/src/utilities.h
 x torchdemo-v3/src/utilsnnp.cpp
 x torchdemo-v3/src/utilsnnp.h
 
-$ cd torchdemo
+$ cd torchdemo-v3
 ```
 
 Modify `prefix.cmake` for specifying the path of the dependency package.
@@ -260,7 +184,7 @@ $ cmake -B build
 $ cmake --build build --target acnn
 ```
 
-The executables will be located in `torchdemo/build`.
+The executables will be located in `torchdemo-v3/build`.
 You may consider adding the directory of the executable programs to your `$PATH`. 
 
 ```console

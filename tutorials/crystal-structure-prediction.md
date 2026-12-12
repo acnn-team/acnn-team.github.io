@@ -16,7 +16,7 @@ The workflow supports two structure-generation modes:
 
 1. **Online mode (recommended):** provide a composition list in
    `RSS/comp.txt`. The selected generator (CALYPSO recommended) generates structures while ACNN relaxations are
-   distributed through Slurm.
+   run through Slurm, Torque or single-node Bash.
 2. **Offline mode:** generate structures in advance and place the `.res` files
    in `RSS/Base`.
 
@@ -126,9 +126,6 @@ $ ls DFT/POTCAR-*
 DFT/POTCAR-B  DFT/POTCAR-Sr
 ```
 
-If ARES is selected instead, inspect `DFT/dyn_ares_in` and
-`DFT/sub-ares.sh`, and place the required `.upf` files in `DFT`.
-
 The training and relaxation scripts also contain cluster-specific Slurm
 settings:
 
@@ -153,7 +150,7 @@ Store seed structures as [`.res`
 files]({{ '/technical-reference/res-file/' | relative_url }}):
 
 ```console
-$ acnn_outcar2seed OUTCAR SrB-end-Sr-1.res
+$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res
 $ mv SrB-end-Sr-1.res SEED/
 ```
 
@@ -180,7 +177,7 @@ Online Mode (Recommended)
 
 Online mode generates structures with the selected generator and relaxes them with the current
 ACNN model without first building a large static structure collection.
-Compositions are dispatched through a shared Slurm queue, allowing several
+Compositions are dispatched through a shared task queue, allowing several
 worker jobs and several single-core ACNN relaxations per worker.
 
 > **Recommended:** With the default CALYPSO generator, `calypso.x` must be available in
@@ -245,28 +242,31 @@ and pair-distance settings have already been written by `acnn_deploy` and
 normally do not need to be edited.
 
 
-### Configure Online Slurm Workers
+### Configure Online Workers
 
 Review the runtime settings near the top of
-`RELAX/dyn_online_slurm_submit`:
+`RELAX/dyn_online_submit`:
 
 ```console
-$ vi RELAX/dyn_online_slurm_submit
+$ vi RELAX/dyn_online_submit
 
-slots_per_task=48
+slots_per_task=4
 max_tasks=4
-keep_n=50
 batch_popsize=50
 partition="amd9654"
+keep_n=${KEEP_N:-50}
+dedup_level=${DEDUP_LEVEL:-2}
 ```
 
 - `slots_per_task` is the number of concurrent single-core ACNN relaxation
-  slots inside one Slurm worker.
-- `max_tasks` is the maximum number of simultaneously running Slurm workers.
-- `keep_n` is the number of low-energy structures retained from each
-  composition.
+  slots inside one worker.
+- `max_tasks` is the maximum number of simultaneously running workers.
+- `keep_n` is the maximum number of unique low-enthalpy structures retained
+  from each full-cell composition.
+- `dedup_level` selects the batch/KEEP deduplication level.
 - `batch_popsize` splits a large requested population into queue batches.
-- `partition` is inherited from `acnn_deploy` and can still be edited.
+- `partition` is inherited from `acnn_deploy` and can still be edited; Bash
+  does not use it for queue submission.
 
 The maximum number of concurrent ACNN relaxations is approximately:
 
@@ -274,7 +274,7 @@ The maximum number of concurrent ACNN relaxations is approximately:
 slots_per_task × max_tasks
 ```
 
-For the settings above, at most 192 relaxation slots can run simultaneously.
+For the settings above, at most 16 relaxation slots can run simultaneously.
 Choose values that match the node size, memory limit, and user job limits of
 the cluster.
 
@@ -291,6 +291,8 @@ $ vi RELAX/ppr_online
 
 ncomp=120
 nstruct=5
+dedup_level=${DEDUP_LEVEL:-3}
+dedup_jobs=${DEDUP_JOBS:-4}
 ```
 
 `ncomp` controls how many compositions are selected, and `nstruct` controls
@@ -300,7 +302,7 @@ how many structures are retained for each selected composition.
 ### Run the Online Pipeline
 
 Using `tmux` is recommended because the top-level workflow runs through
-multiple Slurm submissions and active-learning iterations.
+multiple job submissions and active-learning iterations.
 
 ```console
 $ tmux new -s SrB
@@ -456,12 +458,12 @@ required.
 
 ### Scheduler and Environment
 
-The workflow is written for Slurm and uses the helper commands
-`safe_sbatch`, `acnn_wait`, and `acnn_limitjob`. Confirm that they are
+The workflow supports Slurm, Torque and Bash and uses the helper commands
+`acnn_sbatch`, `acnn_wait`, and `acnn_limitjob`. Confirm that they are
 available:
 
 ```console
-$ command -v safe_sbatch
+$ command -v acnn_sbatch
 $ command -v acnn_wait
 $ command -v acnn_limitjob
 ```
@@ -471,10 +473,9 @@ and executable paths in:
 
 ```text
 DFT/sub-vasp.sh
-DFT/sub-ares.sh
 POT/sub.sh
 RELAX/dyn_batch_relax_bfgs
-RELAX/dyn_online_slurm_worker
+RELAX/dyn_online_worker
 ```
 
 Typical generated fields are:
@@ -492,7 +493,18 @@ For the Sr-B example, the job names are:
 | --- | --- |
 | `FPSrB` | First-principles labeling |
 | `TRAINSrB` | ACNN training |
-| `RELAXSrB` | Offline relaxation or online worker array |
+| `RELAXSrB` | Offline relaxation or online workers |
+
+
+Select the task system at deployment with `-S slurm` (default), `-S torque`,
+or `-S bash`. For Torque, `-n` selects the native queue. Bash runs on a single
+allocated node or dedicated server; set job cores and concurrency within its
+available resources.
+
+Bash uses `DFT/FPSrB-vasp.sh`, `POT/TRAINSrB.sh` and
+`RELAX/RELAXSrB-worker.sh` as the named job scripts. SEED follows the same
+DFT naming convention. Slurm/Torque detection is automatic; Bash deployment
+supplies the project marker for local execution.
 
 
 ### First-Principles Backend
@@ -502,13 +514,6 @@ DFT calculations are prepared by:
 ```console
 $ cd DFT
 $ ./mkdft vasp
-```
-
-or:
-
-```console
-$ cd DFT
-$ ./mkdft ares
 ```
 
 `auto-online` and `auto` use the backend selected with `acnn_deploy -e`.
@@ -528,7 +533,7 @@ For a 40 GPa deployment, `acnn_deploy` writes the pressure to VASP as:
 PSTRESS = 400
 ```
 
-VASP `PSTRESS` is in kB, so 400 kB corresponds to 40 GPa. Check the remaining
+VASP `PSTRESS` is in kbar, so 400 kbar corresponds to 40 GPa. Check the remaining
 INCAR settings, including:
 
 ```text
@@ -540,16 +545,8 @@ EDIFF
 NELM
 ```
 
-For ARES, review:
-
-```text
-DFT/dyn_ares_in
-DFT/sub-ares.sh
-DFT/*.upf
-```
-
-The deployment pressure is also written into the generated ARES input,
-phase-diagram script, and relaxation commands.
+The deployment pressure is also written into the phase-diagram script
+and relaxation commands.
 
 
 ### Step 1: Build the Iteration-0 Data Set
@@ -645,15 +642,6 @@ $ cd ..
 $ acnn_wait FPSrB
 ```
 
-For ARES, use:
-
-```console
-$ cd DFT
-$ ./mkdft ares > log 2>&1
-$ cd ..
-$ acnn_wait FPSrB
-```
-
 In iteration 0, `mkdft` samples from `RSS/Base`. In later iterations, it uses
 the structures selected by the previous post-processing stage:
 
@@ -663,7 +651,7 @@ RELAX/IT*/FPC/OPT/
 ```
 
 For VASP, `batch_vasp` creates one calculation directory per structure,
-writes `POSCAR`, `INCAR`, and `POTCAR`, copies the Slurm script, and submits
+writes `POSCAR`, `INCAR`, and `POTCAR`, copies the job script, and submits
 the job. The active-learning labeling step uses the `scf` calculation type.
 
 
@@ -686,9 +674,13 @@ XSF/IT1/
 ...
 ```
 
-These files contain the structures, energies, forces, and stresses used for
+These files contain the structures, energies, forces, and virials used for
 ACNN training. `ry` also checks the generated data and should not be allowed
 to silently continue with an empty iteration directory.
+
+`ry` uses `dft2xsf` to convert reports in batches.
+Incomplete or unconverged reports are marked `INCOMPLETE` and skipped;
+missing labels are never filled with zeros.
 
 Check the result with:
 
@@ -722,7 +714,7 @@ PD/IT0/*.agr
 
 The enthalpy correction uses:
 
-```bash
+```text
 EVpG=0.0062415091
 H = EVpG * PRESS * VOL + energy
 ```
@@ -750,6 +742,8 @@ POT/IT0/DT/
 POT/IT0/in.acnn
 POT/IT0/sub.sh
 ```
+
+Bash deployment uses `POT/IT0/TRAINSrB.sh` for the training job.
 
 It collects all available iteration training data, determines the data count,
 and writes the ACNN input. Important generated defaults include:
@@ -784,7 +778,7 @@ After training, online mode runs:
 ```console
 $ cd RELAX
 $ ./update_bonds_scale >> log 2>&1
-$ ./dyn_online_slurm_submit ../RSS/comp.txt >> log 2>&1
+$ ./dyn_online_submit ../RSS/comp.txt >> log 2>&1
 $ cd ..
 $ acnn_wait RELAXSrB
 ```
@@ -816,8 +810,9 @@ SrB 20 0003
 ```
 
 The expanded batches are shuffled before being written to
-`RELAX/comp.queue.txt`. Queue state is protected with `flock`, so multiple
-worker slots can claim different batches without claiming the same line.
+`RELAX/comp.queue.txt`. Queue state is protected with atomic directory locks,
+so multiple worker slots can claim different batches without claiming the
+same line.
 
 Each Slurm worker receives:
 
@@ -831,11 +826,12 @@ repeatedly:
 
 1. locks the shared queue;
 2. claims the next unassigned batch;
-3. runs the selected generator for that formula and batch;
+3. generates random structures and, when parents are available, GA offspring;
 4. converts the generated structures;
 5. relaxes them with the newest ACNN model;
 6. checks bond and pressure limits; and
-7. retains the low-energy structures.
+7. merges valid results with KEEP, deduplicates them, and retains up to
+   `keep_n` low-enthalpy representatives.
 
 The ACNN command has the form:
 
@@ -870,7 +866,7 @@ pot=$(ls "$pot_dir"/model*/model-* | sort -V | tail -n 1)
 ```
 
 It samples candidate structures from `RSS/Base`, splits them into groups, and
-submits Slurm tasks. Important generated parameters are:
+submits relaxation jobs. Important generated parameters are:
 
 ```text
 press   = 40
@@ -884,7 +880,7 @@ job_max = 4
 | --- | --- |
 | `frame` | Number of candidate structures sampled for relaxation. |
 | `group` | Number of structures in one group file. |
-| `warp` | Number of group relaxations packed into one Slurm job. |
+| `warp` | Number of group relaxations packed into one job. |
 | `job_max` | Maximum number of running relaxation jobs. |
 
 Before submission, the script prints its dynamic parameters and asks:
@@ -928,6 +924,8 @@ for the next DFT round. It uses:
 ```text
 ncomp=120
 nstruct=5
+dedup_level=${DEDUP_LEVEL:-3}
+dedup_jobs=${DEDUP_JOBS:-4}
 ```
 
 The selected compositions are recorded in:
@@ -948,10 +946,13 @@ The combined selection is written to:
 RELAX/IT*/PPR/final_selection.tsv
 ```
 
-and the chosen `.res` structures are copied into the next-round FPC
+and the chosen `.res` structures are linked into the next-round FPC
 directories. Selection can continue briefly after every per-composition file
 exists because the final deduplication and merged selection are separate
 steps.
+
+`acnn_dedup` compares candidates across formula-unit counts and against
+historical PD structures, using level 3 and four workers by default.
 
 
 ### Step 7B: Offline Post-Processing
@@ -999,6 +1000,9 @@ $ cd ..
 ```
 
 
+The same workflow applies to ARES; select `-e ares` at deployment.
+
+
 Adapting the Template to Another System
 ---------------------------------------
 
@@ -1012,8 +1016,8 @@ system:
 | Element list | `POT/tr`, relaxation commands, structure generators |
 | Minimum bond distances | `in.seed`, the selected online generator, relaxation safety checks |
 | Pressure | `DFT/dyn_*_in`, `PD/mkpd`, ACNN relaxation commands |
-| Pseudopotentials | `DFT/POTCAR-*` or `DFT/*.upf` |
-| Slurm resources | `DFT/sub-*.sh`, `POT/sub.sh`, offline and online relaxation scripts |
+| Pseudopotentials | `DFT/POTCAR-*` |
+| Job resources | `DFT/sub-*.sh`, `POT/sub.sh`, offline and online relaxation scripts |
 | Online composition population | `RSS/comp.txt` |
 | Online concurrency | `slots_per_task`, `max_tasks`, `batch_popsize` |
 | Offline initial pool | `RSS/Base/*.res`, `RANDMAX`, `frame` |
@@ -1061,7 +1065,7 @@ $ find RELAX/IT$((IT-1))/FPC -name '*.res'
 Check Slurm, the partition name, and user job limits:
 
 ```console
-$ command -v safe_sbatch
+$ command -v acnn_sbatch
 $ squeue -u "$USER"
 ```
 
@@ -1146,7 +1150,7 @@ Continue online with:
 ```console
 $ cd RELAX
 $ ./update_bonds_scale >> log 2>&1
-$ ./dyn_online_slurm_submit ../RSS/comp.txt >> log 2>&1
+$ ./dyn_online_submit ../RSS/comp.txt >> log 2>&1
 $ cd ..
 $ acnn_wait RELAXSrB
 $ cd RELAX && ./ppr_online >> log 2>&1 && cd ..

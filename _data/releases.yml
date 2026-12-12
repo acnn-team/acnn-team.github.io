@@ -1,56 +1,155 @@
 current:
   product: "ACNN-CSP"
-  version: "1.1.0"
-  title: "ACNN-CSP 1.1.0"
-  date: "November 3, 2026"
-  date_zh: "2026 年 11 月 3 日"
+  version: "1.4.0"
+  title: "ACNN-CSP 1.4.0"
+  date: "December 12, 2026"
+  date_zh: "2026 年 12 月 12 日"
   status: "Released · Linux x86-64"
   status_zh: "正式版 · Linux x86-64"
   platform: "Linux x86-64"
   minimum_glibc: "2.17"
-  size_bytes: "29,188,067"
+  size_bytes: "29,195,406"
   size_mib: "27.8"
-  download_url: "/assets/downloads/acnn-csp-1.1.0-linux-64-conda-channel.tar.gz"
-  download_label: "Download ACNN-CSP 1.1.0"
-  checksum_url: "/assets/downloads/acnn-csp-1.1.0-linux-64-conda-channel.tar.gz.sha256"
+  download_url: "/assets/downloads/acnn-csp-1.4.0-linux-64-conda-channel.tar.gz"
+  download_label: "Download ACNN-CSP 1.4.0"
+  checksum_url: "/assets/downloads/acnn-csp-1.4.0-linux-64-conda-channel.tar.gz.sha256"
   checksum_label: "SHA256 checksum"
-  sha256: "c0ce4109d0bd039acbd63b1144505a3d3e88e88670d7377901b9a508d4cf6b37"
+  sha256: "dfb3bdb9bbcd901bdcd8837751dd8de7e82fddab57eee406a62a2a1a470698b4"
   new_features:
-    - "Adds PyXtal as an optional online structure generator."
-    - "Includes acnn_xtalgen for standalone symmetric structure generation with pair-distance constraints and space-group caching."
-    - "Adds a structure space-group column to acnn_pdb output."
+    - "Adds single-node Bash scheduling alongside Slurm and Torque."
+    - "Adds ACNN harmonic phonon screening with acnn_phonon and the native Python/ASE interface."
+    - "Integrates ARES 2026 inputs, automatic UPF discovery and report conversion."
+    - "Adds acnn_dft2seed to detect VASP/ARES reports and prepare validated endpoint RES files."
   new_features_zh:
-    - "新增可选的 PyXtal 在线结构生成后端。"
-    - "新增 acnn_xtalgen 命令，支持带原子间距约束的对称性结构生成和空间群缓存。"
-    - "acnn_pdb 输出新增结构空间群一列。"
+    - "在 Slurm、Torque 之外新增单节点 Bash 工作流。"
+    - "新增 acnn_phonon 谐声子计算，并构建原生 Python／ASE 接口。"
+    - "接入 ARES 2026 输入、UPF 自动查找和输出转换。"
+    - "新增 acnn_dft2seed，自动识别 VASP／ARES 报告并生成经过校验的端点 RES。"
   bug_fixes:
-    - "Validates bootstrap outputs before continuing to DFT, avoiding false failures caused by child-process status collection."
-    - "Provides independent online generation distance settings; default volume scales are 1.2 for CALYPSO and 1.3 for PyXtal."
+    - "Uses acnn_sbatch and scheduler-neutral dyn_online_submit / dyn_online_worker entry points."
+    - "Validates DFT training labels and skips incomplete calculations without substituting zeros."
+    - "Batches VASP/ARES conversion and prevents overlapping automatic MPI pinning in Bash mode."
   bug_fixes_zh:
-    - "初始化后核验实际结构文件，避免子进程状态收集异常导致已完成的生成任务误报失败。"
-    - "在线结构生成的距离限制可独立调整；CALYPSO 和 PyXtal 的默认体积缩放系数分别为 1.2 和 1.3。"
+    - "统一使用 acnn_sbatch，以及不含调度器名称的 dyn_online_submit / dyn_online_worker 入口。"
+    - "严格校验 DFT 训练数据；不完整计算报告 INCOMPLETE，不用零值补齐。"
+    - "批量转换 VASP/ARES 输出，并避免 Bash 模式下独立 MPI 作业自动绑核重叠。"
   compatibility:
-    - "Linux x86-64."
-    - "glibc 2.17 or newer."
-    - "Conda or Miniforge."
-    - "CPU-only LibTorch package."
+    - "Linux x86-64; glibc 2.17 or newer."
+    - "Conda or Miniforge; CPU-only LibTorch."
+    - "DFT executables and CALYPSO are installed separately when used."
   compatibility_zh:
-    - "Linux x86-64。"
-    - "glibc 2.17 或更新版本。"
-    - "Conda 或 Miniforge。"
-    - "CPU-only LibTorch 包。"
+    - "Linux x86-64；glibc 2.17 或更新版本。"
+    - "Conda 或 Miniforge；CPU-only LibTorch。"
+    - "使用 DFT 程序或 CALYPSO 时，需要单独安装相应可执行文件。"
   packages:
-    - "acnn 1.1.0"
-    - "acnn-workflow 1.1.0"
-    - "acnn-suite 1.1.0"
+    - "acnn 1.4.0"
+    - "acnn-workflow 1.4.0"
+    - "acnn-suite 1.4.0"
     - "airss 0.9.4"
+    - "ase-ga 1.0.3"
   verification:
     command: "acnn-check"
     status: "passed"
-    source_commit: "8b59ac3fee8f3baf6518a365c78c814ee9094e39"
-    release_tag: "acnn-csp-v1.1.0"
+    source_commit: "43fc5295cab54cd867bd195cc017da29ec85b316"
 
 history:
+  - version: "ACNN-CSP 1.3.0"
+    date: "December 6, 2026"
+    date_zh: "2026 年 12 月 6 日"
+    status: "Verified build; not separately published on this website."
+    status_zh: "已构建验证，未在本站单独发布。"
+    source_commit: "467f1102a3a6d84ed2995ba40c176d43da02b91f"
+    notes:
+      - "Adds Torque support and automatic Slurm/PBS job management."
+    notes_zh:
+      - "新增 Torque 支持，自动识别 Slurm／PBS 管理作业。"
+    changes:
+      - "Speeds up structure deduplication at levels 3 and 4."
+    changes_zh:
+      - "提升等级 3／4 的结构去重速度。"
+    bug_fixes:
+      - "Fixes unintended numerical-thread oversubscription during online relaxation."
+      - "Fixes job-query and worker-resubmission issues on some clusters."
+    bug_fixes_zh:
+      - "修复在线优化时数值线程过度并行的问题。"
+      - "修复部分集群上的作业查询和 worker 重提问题。"
+  - version: "ACNN-CSP 1.2.2"
+    date: "November 20, 2026"
+    date_zh: "2026 年 11 月 20 日"
+    status: "Verified build; not separately published on this website."
+    status_zh: "已构建验证，未在本站单独发布。"
+    source_commit: "40b2bec0061e4ea2ce028d5f3bcdff568841ccfc"
+    notes:
+      - "Adds active-slot counts to online progress reports."
+    notes_zh:
+      - "在线进度新增活跃 slot 数量统计。"
+    changes:
+      - "Reduces online task-handling and postprocessing overhead."
+    changes_zh:
+      - "降低在线任务处理和后处理开销。"
+    bug_fixes:
+      - "Fixes duplicate batch assignment and conflicting KEEP updates across nodes."
+      - "Fixes some PyXtal structure-file write failures."
+      - "Corrects the tolerance ordering of deduplication levels 3 and 4."
+    bug_fixes_zh:
+      - "修复多节点下重复领取 batch 和 KEEP 更新冲突的问题。"
+      - "修复 PyXtal 的部分结构文件写入失败问题。"
+      - "修正去重等级 3／4 的容差顺序。"
+  - version: "ACNN-CSP 1.2.1"
+    date: "November 14, 2026"
+    date_zh: "2026 年 11 月 14 日"
+    status: "Verified build; not separately published on this website."
+    status_zh: "已构建验证，未在本站单独发布。"
+    source_commit: "1b6b426a0a854b8206a076501a726cd556fa52d7"
+    notes:
+      - "Adds configurable GA distance scaling and child-generation time limits."
+    notes_zh:
+      - "GA 支持距离缩放和子代生成限时。"
+    bug_fixes:
+      - "Fixes GA parent-reading failures on some shared filesystems."
+    bug_fixes_zh:
+      - "修复部分共享文件系统上 GA 无法读取父代的问题。"
+  - version: "ACNN-CSP 1.2.0"
+    date: "November 10, 2026"
+    date_zh: "2026 年 11 月 10 日"
+    status: "Verified build; not separately published on this website."
+    status_zh: "已构建验证，未在本站单独发布。"
+    source_commit: "cd14bc6de153571ed986d8ab7cfc3cf9b3c4c548"
+    notes:
+      - "Adds acnn_dedup for structure deduplication, including different formula-unit counts."
+      - "Adds acnn_gagen and mixed random/GA generation in online searches."
+      - "Adds batch-stage timings and relaxation-history records."
+    notes_zh:
+      - "新增 acnn_dedup 结构去重工具，支持不同 fu 的结构比较。"
+      - "新增 acnn_gagen，在线搜索支持随机结构与 GA 子代混合生成。"
+      - "新增 batch 各阶段耗时和优化历史记录。"
+    changes:
+      - "Improves KEEP and PPR selection to reduce repeated structures in subsequent calculations."
+      - "Reduces deduplication memory use."
+    changes_zh:
+      - "改进 KEEP 与 PPR 筛选，减少重复结构进入后续计算。"
+      - "降低结构去重的内存占用。"
+    bug_fixes:
+      - "Fixes PyXtal online batch-generation failures."
+    bug_fixes_zh:
+      - "修复 PyXtal 在线 batch 生成失败的问题。"
+  - version: "ACNN-CSP 1.1.0"
+    date: "November 3, 2026"
+    date_zh: "2026 年 11 月 3 日"
+    status: "Linux x86-64 release."
+    status_zh: "Linux x86-64 版本。"
+    download_url: "/assets/downloads/acnn-csp-1.1.0-linux-64-conda-channel.tar.gz"
+    checksum_url: "/assets/downloads/acnn-csp-1.1.0-linux-64-conda-channel.tar.gz.sha256"
+    notes:
+      - "Adds PyXtal structure generation and the standalone acnn_xtalgen command."
+      - "Adds space-group reporting to acnn_pdb."
+    notes_zh:
+      - "新增 PyXtal 结构生成支持和独立 acnn_xtalgen 命令。"
+      - "acnn_pdb 新增空间群输出。"
+    bug_fixes:
+      - "Fixes initialization exiting with an error despite valid, complete generated structures."
+    bug_fixes_zh:
+      - "修复初始化结构已完整生成却仍报错退出的问题。"
   - version: "ACNN-CSP 1.0.1"
     date: "July 30, 2026"
     date_zh: "2026 年 7 月 30 日"
@@ -58,35 +157,25 @@ history:
     status_zh: "Linux x86-64 修复版本。"
     download_url: "/assets/downloads/acnn-csp-1.0.1-linux-64-conda-channel.tar.gz"
     checksum_url: "/assets/downloads/acnn-csp-1.0.1-linux-64-conda-channel.tar.gz.sha256"
-    notes:
-      - "Updates the ACNN active-learning workflow."
-    notes_zh:
-      - "更新 ACNN 主动学习工作流。"
-    bug_fixes:
-      - "Increases the generated XSF pressure-deviation tolerance to 500 GPa around the target pressure."
-    bug_fixes_zh:
-      - "将生成的 XSF 压强偏差筛选容差调整为目标压强上下 500 GPa。"
+    changes:
+      - "Relaxes the training-data pressure filter to retain usable samples during early active learning."
+    changes_zh:
+      - "放宽训练数据的压强偏差筛选，保留主动学习初期的可用样本。"
   - version: "ACNN-CSP 1.0.0"
     date: "July 23, 2026"
+    date_zh: "2026 年 7 月 23 日"
     status: "Initial supported Conda release for Linux x86-64."
+    status_zh: "首个 Linux x86-64 Conda 发行版。"
     download_url: "/assets/downloads/acnn-csp-1.0.0-linux-64-conda-channel.tar.gz"
     checksum_url: "/assets/downloads/acnn-csp-1.0.0-linux-64-conda-channel.tar.gz.sha256"
     notes:
-      - "First supported ACNN-CSP Conda distribution."
-      - "Includes acnn, acnn_relax, crystal-structure prediction utilities, and the ACNN workflow tool collection."
-      - "Adds online CALYPSO + ACNN Slurm workflow support."
-      - "Adds pressure-dependent crystal-volume estimation from composition and pressure."
+      - "First Linux Conda distribution with ACNN training, structure relaxation and workflow tools."
+      - "Supports online CALYPSO structure searches with Slurm."
+      - "Adds composition- and pressure-based crystal-volume estimation."
     notes_zh:
-      - "第一个正式支持的 ACNN-CSP Conda 发行包。"
-      - "包含 acnn、acnn_relax、晶体结构预测工具和 ACNN 工作流工具集合。"
-      - "加入在线 CALYPSO + ACNN Slurm 工作流支持。"
-      - "加入根据组分和压强估算晶体体积的工具。"
-    bug_fixes:
-      - "Avoids UCX and InfiniBand initialization for local single-process ACNN relaxation tasks."
-      - "Uses shared-memory MPI transport for single-node DFT and local parallel workloads."
-    bug_fixes_zh:
-      - "本地单进程 ACNN 结构优化任务会避免 UCX 和 InfiniBand 初始化。"
-      - "单节点 DFT 和本地并行任务使用共享内存 MPI 传输。"
+      - "首个 Linux Conda 发行版，提供 ACNN 训练、结构优化和工作流工具。"
+      - "支持 CALYPSO 在线结构搜索及 Slurm 任务系统。"
+      - "提供基于配比和压强的晶体体积估算。"
     compatibility:
       - "Linux x86-64."
       - "glibc 2.17 or newer."

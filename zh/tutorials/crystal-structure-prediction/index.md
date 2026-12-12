@@ -1,5 +1,5 @@
 ---
-title: "Crystal structure prediction with ACNN active learning"
+title: "使用 ACNN 主动学习进行晶体结构预测"
 layout: single
 classes: wide
 lang: zh
@@ -8,32 +8,21 @@ sidebar:
   nav: "docs"
 ---
 
-This guide describes the current ACNN active-learning workflow for crystal
-structure prediction. The examples use the Sr-B system at 40 GPa, but the same
-workflow can be adapted to binary and multi-component systems.
+本教程介绍 ACNN 主动学习晶体结构预测工作流。示例采用 40 GPa 下的 Sr-B 体系，同样的流程也适用于其他二元和多元体系。
 
-The workflow supports two structure-generation modes:
+工作流支持两种结构生成模式：
 
-1. **Online mode (recommended):** provide a composition list in
-   `RSS/comp.txt`. The selected generator (CALYPSO recommended) generates structures while ACNN relaxations are
-   distributed through Slurm.
-2. **Offline mode:** generate structures in advance and place the `.res` files
-   in `RSS/Base`.
+1. **在线模式（推荐）：** 在 `RSS/comp.txt` 中提供配比列表，由选定的生成器（推荐 CALYPSO）生成结构，ACNN 优化通过 Slurm、Torque 或单节点 Bash 运行。
+2. **离线模式：** 提前生成结构，将 `.res` 文件放入 `RSS/Base`。
 
-Both modes use the same DFT, training, phase-diagram, and active-learning
-stages. Online mode requires no user-prepared structures; it starts directly
-from `RSS/comp.txt`.
+两种模式共用 DFT、训练、相图及主动学习阶段。在线模式无需用户提前准备结构，直接从 `RSS/comp.txt` 开始。
 
-> **Note:** ACNN-CSP, the selected structure generator, a supported DFT backend, and the required
-> scheduler commands must be available before starting. See the installation
-> documentation for details.
+> **注意：** 启动前应确保 ACNN-CSP、选定的结构生成器、支持的 DFT 后端及所选任务系统需要的命令均可用，详见[安装文档]({{ '/zh/installation/' | relative_url }})。
 
-Deploy the Pipeline
--------------------
+部署工作流
+----------
 
-The following example deploys a concurrent-learning workflow for the binary
-Sr-B system at 40 GPa, using VASP for first-principles calculations and the
-`amd9654` Slurm partition.
+下面以 40 GPa 下的二元 Sr-B 体系为例，使用 VASP 进行第一性原理计算，Slurm 分区为 `amd9654`。
 
 ```console
 $ mkdir SrB-40GPa
@@ -47,18 +36,17 @@ $ acnn_deploy \
     -e vasp
 ```
 
-All five options are required:
+五个参数均需提供：
 
-- `-p` specifies the target pressure in GPa.
-- `-s` specifies the chemical system. Element symbols must use their normal
-  capitalization.
-- `-b` specifies the minimum pair distances in angstrom.
-- `-n` specifies the Slurm partition.
-- `-e` selects the first-principles backend: `vasp` or `ares`.
+- `-p`：目标压强，单位 GPa。
+- `-s`：化学体系，元素符号应正确区分大小写。
+- `-b`：元素对最小距离，单位 Å。
+- `-n`：Slurm 分区。
+- `-e`：第一性原理后端，选择 `vasp` 或 `ares`。
 
-CALYPSO is the recommended default structure generator. To use PyXtal instead, add `-g pyxtal` (or `--generator pyxtal`) to the deployment command; the bundled `acnn_xtalgen` supplies structures for initialization and online relaxation.
+随机结构生成推荐使用 CALYPSO。在部署命令后加 `-g pyxtal`（或 `--generator pyxtal`）可使用 PyXtal，由包内的 `acnn_xtalgen` 提供初始化和在线优化所需结构。
 
-After deployment, the working directory contains:
+部署后的工作目录包含：
 
 ```console
 $ ls
@@ -66,59 +54,53 @@ $ ls
 DFT  PD  POT  RELAX  RSS  SEED  XSF  auto  auto-online
 ```
 
-The generated `auto-online` and `auto` scripts correspond to the online and
-offline modes, respectively.
+`auto-online` 和 `auto` 分别对应在线、离线模式。
 
-Directory roles:
+目录职责：
 
-| Directory | Purpose |
+| 目录 | 作用 |
 | --- | --- |
-| `RSS/` | Stores composition input and structure-generation tools. |
-| `RSS/Base/` | Online mode creates its small iteration-0 bootstrap set here automatically. In offline mode, this is the large user-prepared candidate-structure pool. |
-| `DFT/` | Builds and submits VASP or ARES labeling jobs. |
-| `XSF/` | Converts finished DFT output into [`.xsf`]({{ '/technical-reference/xsf-file/' | relative_url }}) training data. |
-| `PD/` | Builds convex-hull and phase-diagram files. |
-| `POT/` | Generates ACNN training input and submits training jobs. |
-| `RELAX/` | Optimizes candidate structures in both modes: batch optimization in offline mode and generation + ACNN optimization in online mode. |
-| `SEED/` | Stores known endpoint and reference structures for phase diagrams. |
+| `RSS/` | 保存配比输入和结构生成工具。 |
+| `RSS/Base/` | 在线模式自动在此建立第 0 轮的小型初始结构集；离线模式则由用户提前准备大型候选结构池。 |
+| `DFT/` | 准备并提交 VASP 或 ARES 标注计算。 |
+| `XSF/` | 将已完成的 DFT 输出转换成 [`.xsf`]({{ '/zh/technical-reference/xsf-file/' | relative_url }}) 训练数据。 |
+| `PD/` | 构建凸包和相图文件。 |
+| `POT/` | 生成 ACNN 训练输入并提交训练作业。 |
+| `RELAX/` | 两种模式都在此优化候选：离线批量优化已有结构，在线生成结构并进行 ACNN 优化。 |
+| `SEED/` | 保存相图使用的已知端点和参考相。 |
 
-The iterative loop is:
+迭代流程为：
 
-1. Prepare or generate structures for first-principles labeling.
-2. Convert finished DFT calculations into ACNN training data.
-3. Build a phase diagram from the labeled structures.
-4. Train or restart the ACNN potential.
-5. Generate and relax candidates with the selected online or offline mode.
-6. Select low-energy and unsafe structures for the next DFT round.
+1. 准备或生成需要第一性原理标注的结构。
+2. 将完成的 DFT 计算转换为 ACNN 训练数据。
+3. 使用标注结构构建相图。
+4. 训练或续训 ACNN 势。
+5. 按在线或离线模式生成、优化候选结构。
+6. 为下一轮 DFT 选择低能结构和不安全结构。
 
 
-Modify the Personalized Files
------------------------------
+修改个性化文件
+--------------
 
-The deployed scripts provide a working template, but cluster paths, DFT input
-parameters, pseudopotentials, and Slurm resources must be checked before the
-workflow is submitted.
+部署脚本提供工作流模板。提交前需要检查集群路径、DFT 输入参数、赝势和 Slurm 资源。
 
-For VASP, inspect the generated input template:
+VASP 首先检查生成的输入模板：
 
 ```console
 $ vi DFT/dyn_vasp_in
 ```
 
-Typical settings that require attention include `ENCUT`, `KSPACING`, `ISMEAR`,
-`SIGMA`, `EDIFF`, and `PSTRESS`.
+常见参数包括 `ENCUT`、`KSPACING`、`ISMEAR`、`SIGMA`、`EDIFF` 和 `PSTRESS`。
 
-Inspect the VASP Slurm script and adapt the environment setup and executable
-path to the local cluster:
+检查 VASP Slurm 脚本，按本机环境修改初始化脚本和可执行程序路径：
 
 ```console
 $ vi DFT/sub-vasp.sh
 ```
 
-The generated DFT jobs are single-node MPI jobs. Keep the MPI transport
-configured for shared memory within one node.
+生成的 DFT 作业使用单节点 MPI，通信配置应适用于单节点共享内存。
 
-Prepare one VASP pseudopotential file for each element:
+为每个元素准备一个 VASP 赝势文件：
 
 ```console
 $ ls DFT/POTCAR-*
@@ -126,80 +108,65 @@ $ ls DFT/POTCAR-*
 DFT/POTCAR-B  DFT/POTCAR-Sr
 ```
 
-If ARES is selected instead, inspect `DFT/dyn_ares_in` and
-`DFT/sub-ares.sh`, and place the required `.upf` files in `DFT`.
-
-The training and relaxation scripts also contain cluster-specific Slurm
-settings:
+训练和结构优化脚本中也包含集群相关的 Slurm 设置：
 
 ```console
 $ vi POT/sub.sh
 $ vi RELAX/dyn_batch_relax_bfgs
 ```
 
-> **Note:** Review the environment initialization in every generated Slurm
-> script. Paths such as compiler setup scripts and DFT executables are
-> installation-specific.
+> **注意：** 检查每个生成的 Slurm 脚本中的环境初始化。编译器环境脚本和 DFT 可执行程序路径取决于具体安装位置。
 
 
-Make Seeds
-----------
+准备端点结构
+------------
 
-Seeds are known structures used to construct phase diagrams. They are not
-added to the neural-network training set merely because they are present in
-`SEED`.
+端点是构建相图所需的已知结构。仅将它们放入 `SEED` 不会自动加入神经网络训练集。
 
-Store seed structures as [`.res`
-files]({{ '/technical-reference/res-file/' | relative_url }}):
+端点使用 [`.res` 格式]({{ '/zh/technical-reference/res-file/' | relative_url }}) 保存：
 
 ```console
-$ acnn_outcar2seed OUTCAR SrB-end-Sr-1.res
+$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res
 $ mv SrB-end-Sr-1.res SEED/
 ```
 
-For a binary search, prepare suitable endpoint structures for both elements
-and any other trusted reference phases needed for the phase diagram.
+二元搜索需要为两个元素准备合适的端点，也可加入相图所需的其他可信参考相。
 
 
-Choose a Structure-Generation Mode
-----------------------------------
+选择结构生成模式
+----------------
 
-The two modes differ in how candidate structures enter the workflow.
+两种模式的区别在于候选结构如何进入工作流。
 
-| Mode | User-provided structure input | Run script |
+| 模式 | 用户提供的结构输入 | 运行脚本 |
 | --- | --- | --- |
-| Online (recommended) | `RSS/comp.txt` only | `auto-online` |
-| Offline | `.res` files in `RSS/Base` | `auto` |
+| 在线模式（推荐） | 仅需 `RSS/comp.txt` | `auto-online` |
+| 离线模式 | `RSS/Base` 中的 `.res` 文件 | `auto` |
 
-Do not run `auto` and `auto-online` simultaneously in the same deployed
-directory.
+同一个部署目录不要同时运行 `auto` 和 `auto-online`。
 
 
-Online Mode (Recommended)
--------------------------
+在线模式（推荐）
+----------------
 
-Online mode generates structures with the selected generator and relaxes them with the current
-ACNN model without first building a large static structure collection.
-Compositions are dispatched through a shared Slurm queue, allowing several
-worker jobs and several single-core ACNN relaxations per worker.
+在线模式通过选定生成器生成结构，并使用当前 ACNN 模型优化，无需先建立大型静态结构库。配比通过共享任务队列分发，可同时运行多个 worker，每个 worker 中有多个单核优化 slot。
 
-> **Recommended:** With the default CALYPSO generator, `calypso.x` must be available in
-> `PATH`. Check it before starting:
+> **推荐配置：** 默认 CALYPSO 生成器要求 `calypso.x` 在 `PATH` 中可用。启动前检查：
 >
 > ```console
 > $ command -v calypso.x
 > ```
 
 
-### Prepare `RSS/comp.txt`
+### 准备 `RSS/comp.txt`
 
-Create a two-column composition file:
+创建两列配比文件：
 
 ```console
 $ vi RSS/comp.txt
 ```
 
-For example:
+例如：
 
 ```text
 # formula  structures
@@ -210,97 +177,78 @@ SrB3       10
 Sr3B       10
 ```
 
-The first column is a chemical formula. The second column is the total number
-of structures requested for that formula during each online search stage.
-Duplicate formulas are merged by summing their requested structure counts.
+第一列为化学式，第二列为该化学式在每轮在线搜索中请求的总结构数。重复的化学式字符串会合并，结构数量相加。
 
-Start conservatively with about 10 structures per composition. As the
-active-learning iterations proceed, increase this number gradually rather
-than requesting thousands of structures at the beginning.
+初期可从每个配比约 10 个结构开始。随着主动学习迭代推进，再逐步增加数量。
 
-A practical indicator is the number of files in the current iteration's
-`RELAX/IT*/LIM` directory:
+一个实用指标是当前迭代 `RELAX/IT*/LIM` 中的文件数：
 
 ```console
 $ find RELAX/IT0/LIM -type f -name '*limit*.res' | wc -l
 ```
 
-Replace `IT0` with the iteration being reviewed. If only a small number of
-structures reach `LIM`, the current ACNN model is handling the sampled
-configuration space reasonably well and the next iteration can use a larger
-number per composition. If many structures enter `LIM`, keep the population
-small until additional DFT data improve the model.
+将 `IT0` 换成正在检查的迭代。进入 `LIM` 的结构较少时，可在下一轮适当增加每个配比的数量；若很多结构进入 `LIM`，先维持较小数量，通过补充 DFT 数据改善势。
 
-During the iteration-0 bootstrap only, `DFT/init_online` ignores the second
-column. It distributes its own `total_structures` setting across the unique
-formulas in `comp.txt` to create the initial DFT data set.
+仅在第 0 轮初始化时，`DFT/init_online` 忽略第二列，按不同化学式分配自身的 `total_structures` 数量，建立初始 DFT 数据集。
 
 
-### Initial Online Structure Generation
+### 在线初始化
 
-No initial structures need to be prepared for online mode.
-`DFT/init_online` automatically generates the small iteration-0 bootstrap set
-from the formulas in `RSS/comp.txt`. The pressure-dependent crystal volumes
-and pair-distance settings have already been written by `acnn_deploy` and
-normally do not need to be edited.
+在线模式无需提前准备初始结构。`DFT/init_online` 根据 `RSS/comp.txt` 中的化学式自动生成第 0 轮初始结构。压强相关体积和元素对距离已由 `acnn_deploy` 写入，通常不需要修改。
 
 
-### Configure Online Slurm Workers
+### 配置在线 worker
 
-Review the runtime settings near the top of
-`RELAX/dyn_online_slurm_submit`:
+检查 `RELAX/dyn_online_submit` 开头的运行设置：
 
 ```console
-$ vi RELAX/dyn_online_slurm_submit
+$ vi RELAX/dyn_online_submit
 
-slots_per_task=48
+slots_per_task=4
 max_tasks=4
-keep_n=50
 batch_popsize=50
 partition="amd9654"
+keep_n=${KEEP_N:-50}
+dedup_level=${DEDUP_LEVEL:-2}
 ```
 
-- `slots_per_task` is the number of concurrent single-core ACNN relaxation
-  slots inside one Slurm worker.
-- `max_tasks` is the maximum number of simultaneously running Slurm workers.
-- `keep_n` is the number of low-energy structures retained from each
-  composition.
-- `batch_popsize` splits a large requested population into queue batches.
-- `partition` is inherited from `acnn_deploy` and can still be edited.
+- `slots_per_task`：每个 worker 中并发的单核 ACNN 优化 slot 数。
+- `max_tasks`：同时运行的 worker 数量上限。
+- `keep_n`：每个完整晶胞配比保留的低焓、非重复结构数上限。
+- `dedup_level`：batch／KEEP 去重等级。
+- `batch_popsize`：将较大的结构请求拆分为 batch。
+- `partition`：由 `acnn_deploy` 写入，可自行修改；Bash 不使用它提交队列。
 
-The maximum number of concurrent ACNN relaxations is approximately:
+最大并发优化数约为：
 
 ```text
 slots_per_task × max_tasks
 ```
 
-For the settings above, at most 192 relaxation slots can run simultaneously.
-Choose values that match the node size, memory limit, and user job limits of
-the cluster.
+以上配置最多同时运行 16 个优化 slot。应按节点规模、内存和用户作业限制选择参数。
 
-The default worker pool contains `max_tasks` workers. A worker that exits
-abnormally is requeued while unassigned batches remain.
+默认 worker 池包含 `max_tasks` 个 worker。若 worker 异常退出，且仍有未领取的 batch，会重新入队。
 
 
-### Configure Online Selection
+### 配置在线筛选
 
-Review the selection settings near the top of `RELAX/ppr_online`:
+检查 `RELAX/ppr_online` 开头的筛选设置：
 
 ```console
 $ vi RELAX/ppr_online
 
 ncomp=120
 nstruct=5
+dedup_level=${DEDUP_LEVEL:-3}
+dedup_jobs=${DEDUP_JOBS:-4}
 ```
 
-`ncomp` controls how many compositions are selected, and `nstruct` controls
-how many structures are retained for each selected composition.
+`ncomp` 控制选择多少配比，`nstruct` 控制每个配比保留多少结构。
 
 
-### Run the Online Pipeline
+### 运行在线流程
 
-Using `tmux` is recommended because the top-level workflow runs through
-multiple Slurm submissions and active-learning iterations.
+建议使用 `tmux`，因为顶层工作流会经历多次作业提交和主动学习迭代。
 
 ```console
 $ tmux new -s SrB
@@ -308,38 +256,35 @@ $ tmux new -s SrB
 $ ./auto-online > log 2>&1
 ```
 
-Detach from the session with `Ctrl-b d` and return later with:
+按 `Ctrl-b d` 离开会话，之后通过以下命令返回：
 
 ```console
 $ tmux attach -t SrB
 ```
 
-At iteration 0, `auto-online` performs the following sequence:
+第 0 轮的 `auto-online` 依次执行：
 
-1. Generate the bootstrap structures from `RSS/comp.txt`.
-2. Submit first-principles calculations.
-3. Build the phase diagram and training data.
-4. Train the ACNN model.
-5. Submit online generation + ACNN relaxation workers.
-6. Select structures for the next DFT iteration.
+1. 根据 `RSS/comp.txt` 生成初始结构。
+2. 提交第一性原理计算。
+3. 构建相图和训练数据。
+4. 训练 ACNN 模型。
+5. 提交在线结构生成与 ACNN 优化 worker。
+6. 为下一轮 DFT 筛选结构。
 
-Later iterations reuse the structures selected by the preceding online stage.
-
-
-Offline Mode
-------------
-
-Offline mode is useful when structures are generated separately, collected
-from several programs, or reviewed before entering the ACNN workflow.
+后续迭代使用上一轮在线阶段选出的结构。
 
 
-### Prepare Random Structures
+离线模式
+--------
 
-ACNN does not restrict how structures are generated, but each structure must
-be stored in the [`.res`
-format]({{ '/technical-reference/res-file/' | relative_url }}).
+离线模式适合单独生成结构、汇总多个程序的结果，或先检查候选结构再进入 ACNN 工作流。
 
-Place the prepared files in `RSS/Base`:
+
+### 准备随机结构
+
+ACNN 不限制结构的生成方式，但每个结构都应保存为 [`.res` 格式]({{ '/zh/technical-reference/res-file/' | relative_url }})。
+
+将结构放到 `RSS/Base`：
 
 ```console
 $ find RSS/Base -maxdepth 1 -name '*.res' | head
@@ -349,21 +294,19 @@ RSS/Base/SrB-2457776-286-2.res
 RSS/Base/SrB2-2457797-283-1.res
 ```
 
-Review the collection before starting:
+运行前检查结构集合：
 
 ```console
 $ cd RSS/Base
 $ ca -s
 ```
 
-For iteration 0, the generated DFT workflow randomly selects up to 500
-structures from `RSS/Base`. If a different initial DFT set size is required,
-edit `RANDMAX` in `DFT/mkdft`.
+第 0 轮默认最多从 `RSS/Base` 中随机选择 500 个结构进行 DFT。需要调整时，修改 `DFT/mkdft` 中的 `RANDMAX`。
 
 
-### Run the Offline Pipeline
+### 运行离线流程
 
-Return to the deployed project root and start `auto`:
+返回项目根目录后启动 `auto`：
 
 ```console
 $ cd ../..
@@ -372,58 +315,50 @@ $ tmux new -s SrB
 $ ./auto > log 2>&1
 ```
 
-Alternatively:
+也可以运行：
 
 ```console
 $ nohup ./auto > log 2>&1 &
 ```
 
-The offline workflow performs DFT calculations, data conversion, phase
-diagram construction, ACNN training, batch relaxation of the prepared
-structures, and post-processing for the next iteration.
+离线流程依次进行 DFT、数据转换、相图、训练、候选池批量优化，以及下一轮结构筛选。
 
 
-Check the Workflow
-------------------
+检查工作流
+----------
 
-The top-level log records the current active-learning stage:
+顶层日志记录当前的主动学习阶段：
 
 ```console
 $ tail -f log
 ```
 
-Slurm jobs can be inspected with:
+Slurm 作业可通过以下命令检查：
 
 ```console
 $ squeue -u "$USER"
 ```
 
-Each iteration produces matching `ITN` directories under `DFT`, `XSF`, `PD`,
-`POT`, and `RELAX`. Check the corresponding local logs when a stage stops or
-a Slurm job fails.
+每轮会在 `DFT`、`XSF`、`PD`、`POT` 和 `RELAX` 下生成对应的 `ITN` 目录。某个阶段停止或作业失败时，检查该目录的日志。
 
-Before launching a long production search, run a small composition set and
-confirm that:
+正式运行前，先用少量配比确认：
 
-- DFT jobs start correctly and produce valid output.
-- DFT results are converted into training structures.
-- ACNN training completes.
-- ACNN relaxation can load the generated model.
-- Phase-diagram and selection outputs are produced.
+- DFT 能正常启动并生成有效输出。
+- DFT 结果能转成训练结构。
+- ACNN 训练完成。
+- ACNN 优化能够读取生成的模型。
+- 相图和筛选结果正常生成。
 
 
-Detailed Workflow Reference
----------------------------
+工作流详解
+----------
 
-The preceding sections describe the shortest route to a running search. This
-section explains the generated scripts and each active-learning stage in more
-detail.
+前面的章节介绍启动搜索的基本步骤，本节进一步说明生成脚本及每个主动学习阶段的作用和用法。
 
 
-### Global Search Settings
+### 全局搜索设置
 
-At the start of every iteration, `auto-online` or `auto` writes `in.seed` in
-the project root:
+每轮开始时，`auto-online` 或 `auto` 会在项目根目录写入 `in.seed`：
 
 ```bash
 IT=0
@@ -432,17 +367,11 @@ min_bonds="Sr-Sr=2.075,Sr-B=1.671,B-B=1.267"
 bonds_scale=".7"
 ```
 
-`IT` is the active-learning iteration number. `seed` is the system tag used
-in filenames and Slurm job names. `min_bonds` defines the element-pair safety
-distances used during relaxation. `bonds_scale` scales those distances for
-the active-learning safety check.
+`IT` 是主动学习迭代编号，`seed` 是文件和任务命名使用的体系标签，`min_bonds` 定义优化的元素对安全距离，`bonds_scale` 对这些距离进行缩放。
 
-Online mode calls `RELAX/update_bonds_scale` before submitting its structure
-queue. The script examines limit structures from the preceding iteration and
-adjusts the scale within configured lower and upper bounds. The chosen value
-is preserved when the next `in.seed` is written.
+在线模式在提交结构队列前调用 `RELAX/update_bonds_scale`，根据上一轮 limit 结构，在设定上下限之间调整缩放。写入下一轮 `in.seed` 时保留这一数值。
 
-The generated top-level scripts run iterations 0 through 10:
+顶层脚本默认运行第 0 到 10 轮：
 
 ```bash
 for l in $(seq 0 10); do
@@ -450,34 +379,29 @@ for l in $(seq 0 10); do
 done
 ```
 
-Edit this range before starting if a different number of iterations is
-required.
+需要其他迭代次数时，请在启动前修改范围。
 
 
-### Scheduler and Environment
+### 任务系统与环境
 
-The workflow is written for Slurm and uses the helper commands
-`safe_sbatch`, `acnn_wait`, and `acnn_limitjob`. Confirm that they are
-available:
+工作流支持 Slurm、Torque 和单节点 Bash，通过 `acnn_sbatch`、`acnn_wait` 和 `acnn_limitjob` 提交、等待和限制任务数。确认这些工具可用：
 
 ```console
-$ command -v safe_sbatch
+$ command -v acnn_sbatch
 $ command -v acnn_wait
 $ command -v acnn_limitjob
 ```
 
-Review job names, partitions, core counts, wall times, environment modules,
-and executable paths in:
+检查以下文件中的任务名、队列、核数、时限、环境初始化及可执行程序路径：
 
 ```text
 DFT/sub-vasp.sh
-DFT/sub-ares.sh
 POT/sub.sh
 RELAX/dyn_batch_relax_bfgs
-RELAX/dyn_online_slurm_worker
+RELAX/dyn_online_worker
 ```
 
-Typical generated fields are:
+典型的配置字段为：
 
 ```bash
 #SBATCH --job-name=FPSrB
@@ -486,34 +410,31 @@ Typical generated fields are:
 source /public/env/compiler_intel2025 > /dev/null
 ```
 
-For the Sr-B example, the job names are:
+Sr-B 示例的任务名为：
 
-| Job name | Stage |
+| 任务名 | 阶段 |
 | --- | --- |
-| `FPSrB` | First-principles labeling |
-| `TRAINSrB` | ACNN training |
-| `RELAXSrB` | Offline relaxation or online worker array |
+| `FPSrB` | 第一性原理标注 |
+| `TRAINSrB` | ACNN 训练 |
+| `RELAXSrB` | 离线优化或在线 worker |
+
+部署时使用 `-S slurm`（默认）、`-S torque` 或 `-S bash` 选择任务系统。Torque 的 `-n` 指定集群队列；Bash 在已分配的单个节点或专用服务器运行，作业核数和并发数应符合实际可用资源。
+
+Bash 具名作业脚本为 `DFT/FPSrB-vasp.sh`、`POT/TRAINSrB.sh` 和 `RELAX/RELAXSrB-worker.sh`。SEED 采用相同的 DFT 命名方式。Slurm／Torque 自动识别，Bash 部署会生成用于选择本机执行的项目标记。
 
 
-### First-Principles Backend
+### 第一性原理后端
 
-DFT calculations are prepared by:
+通过以下命令准备 DFT：
 
 ```console
 $ cd DFT
 $ ./mkdft vasp
 ```
 
-or:
+`auto-online` 和 `auto` 使用 `acnn_deploy -e` 选定的后端。
 
-```console
-$ cd DFT
-$ ./mkdft ares
-```
-
-`auto-online` and `auto` use the backend selected with `acnn_deploy -e`.
-
-For VASP, review:
+VASP 需要检查：
 
 ```text
 DFT/dyn_vasp_in
@@ -522,14 +443,13 @@ DFT/POTCAR-Sr
 DFT/POTCAR-B
 ```
 
-For a 40 GPa deployment, `acnn_deploy` writes the pressure to VASP as:
+40 GPa 部署会将 VASP 压强写成：
 
 ```text
 PSTRESS = 400
 ```
 
-VASP `PSTRESS` is in kB, so 400 kB corresponds to 40 GPa. Check the remaining
-INCAR settings, including:
+VASP `PSTRESS` 的单位为 kbar，400 kbar 对应 40 GPa。其余 INCAR 参数也需要检查，包括：
 
 ```text
 ENCUT
@@ -540,57 +460,45 @@ EDIFF
 NELM
 ```
 
-For ARES, review:
-
-```text
-DFT/dyn_ares_in
-DFT/sub-ares.sh
-DFT/*.upf
-```
-
-The deployment pressure is also written into the generated ARES input,
-phase-diagram script, and relaxation commands.
+部署压强也会写入相图脚本和结构优化命令。
 
 
-### Step 1: Build the Iteration-0 Data Set
+### 第 1 步：建立第 0 轮数据集
 
-The two modes prepare `RSS/Base` differently.
+两种模式准备 `RSS/Base` 的方式不同。
 
-In online mode, the first loop iteration runs:
+在线模式的第一轮调用：
 
 ```console
 $ cd DFT
 $ ./init_online ../RSS/comp.txt
 ```
 
-`init_online`:
+`init_online` 会：
 
-1. reads the unique formulas from `RSS/comp.txt`;
-2. shuffles the formula order;
-3. distributes `total_structures` among those formulas;
-4. runs the selected generator (CALYPSO by default, or PyXtal);
-5. exports `.res` files into `RSS/Base`; and
-6. validates the allocated structure counts and files before continuing to DFT.
+1. 读取 `RSS/comp.txt` 中不同的化学式。
+2. 打乱化学式顺序。
+3. 在这些化学式之间分配 `total_structures`。
+4. 运行选定生成器，默认 CALYPSO，也可使用 PyXtal。
+5. 将 `.res` 文件导出到 `RSS/Base`。
+6. 检查分配数量和结构文件后，进入 DFT。
 
-Its run-specific files are retained under:
+本次初始化的过程文件保存在：
 
 ```text
 DFT/INIT/IT0-YYYYMMDD-HHMMSS/
 ```
 
-The allocation used for the bootstrap can be inspected in:
+可通过以下文件查看初始化分配：
 
 ```text
 comp.init.txt
 formulas.shuffled.txt
 ```
 
-The second column of `RSS/comp.txt` is deliberately ignored during this one
-bootstrap step. It becomes active later when the online relaxation queue is
-created.
+只有初始化步骤忽略 `RSS/comp.txt` 第二列。后续建立在线优化队列时，第二列决定请求数量。
 
-In offline mode, the user fills `RSS/Base` before starting `auto`. The
-provided generators can be used manually. For AIRSS:
+离线模式需要在运行 `auto` 前填充 `RSS/Base`，也可手动使用附带生成器。AIRSS 示例：
 
 ```console
 $ cd RSS
@@ -599,14 +507,13 @@ $ cd gen
 $ ../dyn_gcs ../comp.txt 4
 ```
 
-For CALYPSO:
+CALYPSO 示例：
 
 ```console
 $ ../dyn_gcs_calypso ../comp.txt 4
 ```
 
-Both generators read a composition and generation count from each
-`comp.txt` line:
+二者都从 `comp.txt` 的每一行读取配比和生成数量：
 
 ```text
 SrB   200
@@ -614,9 +521,7 @@ SrB2  200
 Sr2B  200
 ```
 
-Check the element list, pair distances, volumes, and executable paths in the
-generator before use. Move the generated `.res` files into the actual initial
-pool:
+使用前检查生成器的元素、最小距离、体积和程序路径。将生成的 `.res` 移入实际的初始池：
 
 ```console
 $ mkdir -p ../Base
@@ -624,19 +529,18 @@ $ find . -name '*.res' -type f -exec mv {} ../Base/ \;
 $ cd ../..
 ```
 
-In both modes, iteration 0 then samples up to `RANDMAX` structures from
-`RSS/Base` for DFT:
+两种模式都会在第 0 轮从 `RSS/Base` 最多抽取 `RANDMAX` 个结构进行 DFT：
 
 ```bash
 RANDMAX=500
 ```
 
-Edit `RANDMAX` in `DFT/mkdft` to change the initial labeling set size.
+修改 `DFT/mkdft` 中的 `RANDMAX` 可调整初始标注数量。
 
 
-### Step 2: Submit DFT Labeling
+### 第 2 步：提交 DFT 标注
 
-For a VASP deployment, the automated command sequence is:
+VASP 部署的自动调用顺序为：
 
 ```console
 $ cd DFT
@@ -645,31 +549,20 @@ $ cd ..
 $ acnn_wait FPSrB
 ```
 
-For ARES, use:
-
-```console
-$ cd DFT
-$ ./mkdft ares > log 2>&1
-$ cd ..
-$ acnn_wait FPSrB
-```
-
-In iteration 0, `mkdft` samples from `RSS/Base`. In later iterations, it uses
-the structures selected by the previous post-processing stage:
+第 0 轮 `mkdft` 从 `RSS/Base` 抽样；后续迭代读取上一轮后处理选出的结构：
 
 ```text
 RELAX/IT*/FPC/SCF/
 RELAX/IT*/FPC/OPT/
 ```
 
-For VASP, `batch_vasp` creates one calculation directory per structure,
-writes `POSCAR`, `INCAR`, and `POTCAR`, copies the Slurm script, and submits
-the job. The active-learning labeling step uses the `scf` calculation type.
+VASP 的 `batch_vasp` 为每个结构建立计算目录，写入 `POSCAR`、`INCAR` 和 `POTCAR`，复制并提交作业脚本。主动学习标注采用 `scf` 计算类型。
 
 
-### Step 3: Convert DFT Results into ACNN Data
 
-After all DFT jobs with the matching job name finish, the workflow runs:
+### 第 3 步：DFT 结果转为 ACNN 数据
+
+等待对应任务名的 DFT 作业完成后，工作流运行：
 
 ```console
 $ cd XSF
@@ -677,8 +570,7 @@ $ ./ry > log 2>&1
 $ cd ..
 ```
 
-The completed DFT results are converted into [`.xsf`
-files]({{ '/technical-reference/xsf-file/' | relative_url }}) under:
+完成的 DFT 结果被转换为 [`.xsf` 文件]({{ '/zh/technical-reference/xsf-file/' | relative_url }})，保存在：
 
 ```text
 XSF/IT0/
@@ -686,11 +578,11 @@ XSF/IT1/
 ...
 ```
 
-These files contain the structures, energies, forces, and stresses used for
-ACNN training. `ry` also checks the generated data and should not be allowed
-to silently continue with an empty iteration directory.
+这些文件包含 ACNN 训练所需的结构、能量、力和 virial。`ry` 也会检查生成的数据；不能在迭代目录为空时直接继续训练。
 
-Check the result with:
+`ry` 通过 `dft2xsf` 批量转换。不完整或未收敛的报告标记为 `INCOMPLETE` 后跳过，缺失标签不会补零。
+
+检查转换结果：
 
 ```console
 $ find XSF/IT0 -name '*.xsf' | wc -l
@@ -698,9 +590,9 @@ $ tail -n 50 XSF/log
 ```
 
 
-### Step 4: Build the Phase Diagram
+### 第 4 步：构建相图
 
-The automated command is:
+自动调用命令为：
 
 ```console
 $ cd PD
@@ -708,9 +600,7 @@ $ ./mkpd > log 2>&1
 $ cd ..
 ```
 
-`mkpd` combines the current labeled structures with `SEED/*.res`, adds the
-pressure-volume contribution to the energy, and builds convex-hull outputs.
-For iteration 0, typical files include:
+`mkpd` 将当前标注结构与 `SEED/*.res` 汇总，加入能量的压强—体积贡献，再构建凸包。第 0 轮的常见输出为：
 
 ```text
 PD/IT0/cam
@@ -720,21 +610,19 @@ PD/IT0/*.html
 PD/IT0/*.agr
 ```
 
-The enthalpy correction uses:
+焓修正为：
 
-```bash
+```text
 EVpG=0.0062415091
 H = EVpG * PRESS * VOL + energy
 ```
 
-`PRESS` is written in GPa by `acnn_deploy`. For binary and ternary systems,
-plot files can also be generated through `gracebat` and `Rscript` when those
-commands are installed.
+`PRESS` 由 `acnn_deploy` 按 GPa 写入。已安装 `gracebat` 和 `Rscript` 时，还可以生成二元、三元体系的绘图文件。
 
 
-### Step 5: Train or Restart the ACNN Potential
+### 第 5 步：训练或续训 ACNN 势
 
-The automated command sequence is:
+自动调用顺序为：
 
 ```console
 $ cd POT
@@ -743,7 +631,7 @@ $ cd ..
 $ acnn_wait TRAINSrB
 ```
 
-`POT/tr` creates:
+`POT/tr` 建立：
 
 ```text
 POT/IT0/DT/
@@ -751,8 +639,9 @@ POT/IT0/in.acnn
 POT/IT0/sub.sh
 ```
 
-It collects all available iteration training data, determines the data count,
-and writes the ACNN input. Important generated defaults include:
+Bash 部署的训练脚本为 `POT/IT0/TRAINSrB.sh`。
+
+脚本汇总各轮可用训练数据、确定数据量并写入 ACNN 输入。重要默认参数包括：
 
 ```text
 types         = Sr,B
@@ -765,31 +654,30 @@ float_type    = float64
 hasattention  = false
 ```
 
-Restart behavior:
+续训方式为：
 
-| Iteration | Training behavior |
+| 迭代 | 训练方式 |
 | --- | --- |
-| `IT=0` | Train from scratch. |
-| `IT=1` | Restart from `../IT0/model/model-last`. |
-| `IT>=2` | Restart from the preceding `model-restart/model-last`. |
+| `IT=0` | 从头训练。 |
+| `IT=1` | 从 `../IT0/model/model-last` 续训。 |
+| `IT>=2` | 从上一轮 `model-restart/model-last` 续训。 |
 
-Review the cutoff, basis size, loss weights, training steps, batch size, and
-device before the production run.
+正式运行前检查截断半径、基组大小、损失权重、训练步数、batch 大小和设备。
 
 
-### Step 6A: Online Generation and Relaxation
+### 第 6A 步：在线生成与优化
 
-After training, online mode runs:
+训练完成后，在线模式运行：
 
 ```console
 $ cd RELAX
 $ ./update_bonds_scale >> log 2>&1
-$ ./dyn_online_slurm_submit ../RSS/comp.txt >> log 2>&1
+$ ./dyn_online_submit ../RSS/comp.txt >> log 2>&1
 $ cd ..
 $ acnn_wait RELAXSrB
 ```
 
-The submit script first merges duplicate formulas:
+提交脚本先合并重复的化学式：
 
 ```text
 comp.txt
@@ -801,13 +689,13 @@ comp.txt
                  +--> comp.queue.txt
 ```
 
-For example, with `batch_popsize=50`:
+例如 `batch_popsize=50` 时：
 
 ```text
 SrB 120
 ```
 
-is divided into:
+会拆成：
 
 ```text
 SrB 50 0001
@@ -815,46 +703,39 @@ SrB 50 0002
 SrB 20 0003
 ```
 
-The expanded batches are shuffled before being written to
-`RELAX/comp.queue.txt`. Queue state is protected with `flock`, so multiple
-worker slots can claim different batches without claiming the same line.
+展开后的 batch 打乱后写入 `RELAX/comp.queue.txt`。队列使用原子目录锁保护，多个 worker slot 可以分别领取不同 batch，避免领取同一行。
 
-Each Slurm worker receives:
+Slurm 每个 worker 的资源请求为：
 
 ```text
 --ntasks=1
 --cpus-per-task=slots_per_task
 ```
 
-The worker then starts `slots_per_task` independent shell slots. Each slot
-repeatedly:
+worker 启动 `slots_per_task` 个独立 shell slot，每个 slot 重复执行：
 
-1. locks the shared queue;
-2. claims the next unassigned batch;
-3. runs the selected generator for that formula and batch;
-4. converts the generated structures;
-5. relaxes them with the newest ACNN model;
-6. checks bond and pressure limits; and
-7. retains the low-energy structures.
+1. 锁定共享队列。
+2. 领取下一个未分配的 batch。
+3. 生成随机结构，有可用父代时也生成 GA 子代。
+4. 转换结构格式。
+5. 使用当前 ACNN 模型优化。
+6. 检查键长和压强限制。
+7. 与 KEEP 的有效结果联合去重，保留最多 `keep_n` 个低焓代表。
 
-The ACNN command has the form:
+ACNN 命令形式为：
 
 ```console
 $ acnn_relax -p 40 -m MODEL -t Sr,B
 ```
 
-Generated and relaxed files are organized under `RELAX/IT*/` by composition
-and batch.
+生成及优化结果按配比和 batch 放在 `RELAX/IT*/` 下。
 
-Online assignment stops when the queue is empty or when the number of
-`*limit*.res` files exceeds `LIM_MAX`, whose default is 100. The number of
-limit structures is also the main practical signal for deciding whether to
-increase the population in `RSS/comp.txt` for the next iteration.
+队列为空，或 `*limit*.res` 超过 `LIM_MAX` 时停止分配，默认上限为 100。limit 结构的数量也可用于判断下一轮是否增加 `RSS/comp.txt` 中的请求数量。
 
 
-### Step 6B: Offline Batch Relaxation
+### 第 6B 步：离线批量优化
 
-Offline mode runs:
+离线模式运行：
 
 ```console
 $ cd RELAX
@@ -863,14 +744,13 @@ $ cd ..
 $ acnn_wait RELAXSrB
 ```
 
-The script selects the newest trained model:
+脚本选择最新训练模型：
 
 ```bash
 pot=$(ls "$pot_dir"/model*/model-* | sort -V | tail -n 1)
 ```
 
-It samples candidate structures from `RSS/Base`, splits them into groups, and
-submits Slurm tasks. Important generated parameters are:
+从 `RSS/Base` 抽样候选，拆成分组后提交优化作业。重要参数为：
 
 ```text
 press   = 40
@@ -880,40 +760,39 @@ warp    = 4
 job_max = 4
 ```
 
-| Parameter | Meaning |
+| 参数 | 含义 |
 | --- | --- |
-| `frame` | Number of candidate structures sampled for relaxation. |
-| `group` | Number of structures in one group file. |
-| `warp` | Number of group relaxations packed into one Slurm job. |
-| `job_max` | Maximum number of running relaxation jobs. |
+| `frame` | 抽样优化的候选结构数。 |
+| `group` | 每个分组文件中的结构数。 |
+| `warp` | 每个作业打包的优化分组数。 |
+| `job_max` | 同时运行的优化作业数上限。 |
 
-Before submission, the script prints its dynamic parameters and asks:
+提交前脚本会打印动态参数并询问：
 
 ```text
 CHECK THE PARAMETERS: [y/n]
 ```
 
-The top-level `auto` script supplies `y` automatically.
+顶层 `auto` 会自动传入 `y`。
 
-Unsafe trajectories are detected with:
+不安全轨迹通过以下工具检查：
 
 ```console
 $ acnn_ckrelax -b "$min_bonds" -x "$bonds_scale" -p "$press" -c "$NCORE"
 ```
 
-Structures that violate the safety criterion are copied to:
+违反安全条件的结构会复制到：
 
 ```text
 RELAX/IT*/LIM/
 ```
 
-The offline relaxation batch stops if the configured maximum number of limit
-structures is exceeded.
+limit 结构数超过配置上限时，离线优化批次停止。
 
 
-### Step 7A: Online Post-Processing
+### 第 7A 步：在线后处理
 
-Online mode runs:
+在线模式运行：
 
 ```console
 $ cd RELAX
@@ -921,42 +800,41 @@ $ ./ppr_online >> log 2>&1
 $ cd ..
 ```
 
-`ppr_online` gathers the relaxed structures, merges equivalent formula-unit
-compositions, builds composition-resolved hull data, and selects candidates
-for the next DFT round. It uses:
+`ppr_online` 汇总优化结果，合并不同 fu 的等价配比，构建按配比分组的凸包数据，并为下一轮 DFT 筛选候选。参数为：
 
 ```text
 ncomp=120
 nstruct=5
+dedup_level=${DEDUP_LEVEL:-3}
+dedup_jobs=${DEDUP_JOBS:-4}
 ```
 
-The selected compositions are recorded in:
+选中的配比记录在：
 
 ```text
 RELAX/IT*/PPR/selected_compositions.tsv
 ```
 
-The per-composition selections are written below:
+各配比的筛选结果位于：
 
 ```text
 RELAX/IT*/PPR/selected/
 ```
 
-The combined selection is written to:
+汇总结果记录在：
 
 ```text
 RELAX/IT*/PPR/final_selection.tsv
 ```
 
-and the chosen `.res` structures are copied into the next-round FPC
-directories. Selection can continue briefly after every per-composition file
-exists because the final deduplication and merged selection are separate
-steps.
+选出的 `.res` 结构链接到下一轮 FPC 目录。每个配比的文件都已生成后，筛选可能还会继续一小段时间，因为最终去重和汇总选择是独立步骤。
+
+`acnn_dedup` 比较不同 fu 的候选和历史 PD 结构，默认使用等级 3、并行数 4。
 
 
-### Step 7B: Offline Post-Processing
+### 第 7B 步：离线后处理
 
-Offline mode runs:
+离线模式运行：
 
 ```console
 $ cd RELAX
@@ -964,33 +842,28 @@ $ ./ppr >> log 2>&1
 $ cd ..
 ```
 
-`ppr` collects relaxed `*out.res` files into:
+`ppr` 将优化后的 `*out.res` 汇总到：
 
 ```text
 RELAX/IT*/RES/
 ```
 
-It then runs structure statistics, energy processing, convex-hull analysis,
-and duplicate removal. The candidates for the next DFT iteration are written
-to:
+随后进行结构统计、能量处理、凸包分析和去重，下一轮 DFT 候选写入：
 
 ```text
 RELAX/IT*/FPC/SCF/
 RELAX/IT*/FPC/OPT/
 ```
 
-`FPC/SCF` normally contains low-energy or hull-relevant candidates.
-`FPC/OPT` contains limit or unsafe structures that need more careful
-first-principles treatment.
+`FPC/SCF` 通常包含低能或与凸包有关的候选；`FPC/OPT` 包含需要进一步第一性原理标注的 limit／不安全结构。
 
-For systems with multiple chemical orders, `ppr` can focus on a particular
-n-component hull:
+涉及不同元数相图时，可选择特定凸包焦点：
 
 ```console
 $ ./ppr --focus 2
 ```
 
-After offline post-processing, trajectory directories can be cleaned with:
+离线后处理完成后，可清理轨迹目录：
 
 ```console
 $ cd RELAX
@@ -999,36 +872,35 @@ $ cd ..
 ```
 
 
-Adapting the Template to Another System
----------------------------------------
+ARES 使用相同流程，部署时选择 `-e ares`。
 
-Most chemical and workflow settings are generated directly from the
-`acnn_deploy` command. Use the following checklist before launching a new
-system:
 
-| Item | Where to check |
+换用其他体系
+------------
+
+大部分体系和工作流设置由 `acnn_deploy` 生成。启动新体系前检查：
+
+| 项目 | 检查位置 |
 | --- | --- |
-| System tag | `auto-online`, `auto`, generated Slurm job names |
-| Element list | `POT/tr`, relaxation commands, structure generators |
-| Minimum bond distances | `in.seed`, the selected online generator, relaxation safety checks |
-| Pressure | `DFT/dyn_*_in`, `PD/mkpd`, ACNN relaxation commands |
-| Pseudopotentials | `DFT/POTCAR-*` or `DFT/*.upf` |
-| Slurm resources | `DFT/sub-*.sh`, `POT/sub.sh`, offline and online relaxation scripts |
-| Online composition population | `RSS/comp.txt` |
-| Online concurrency | `slots_per_task`, `max_tasks`, `batch_popsize` |
-| Offline initial pool | `RSS/Base/*.res`, `RANDMAX`, `frame` |
+| 体系标签 | `auto-online`、`auto` 和生成的 Slurm 任务名 |
+| 元素列表 | `POT/tr`、优化命令和结构生成器 |
+| 最小键长 | `in.seed`、在线生成器和安全检查 |
+| 压强 | `DFT/dyn_*_in`、`PD/mkpd` 和优化命令 |
+| 赝势 | `DFT/POTCAR-*` |
+| 作业资源 | `DFT/sub-*.sh`、`POT/sub.sh` 及在线、离线优化脚本 |
+| 在线结构数量 | `RSS/comp.txt` |
+| 在线并发 | `slots_per_task`、`max_tasks` 和 `batch_popsize` |
+| 离线初始池 | `RSS/Base/*.res`、`RANDMAX` 和 `frame` |
 
-The generated relaxation scripts contain the absolute project path at deploy
-time. If the deployed run directory is moved afterward, inspect and update
-that path before submitting relaxation jobs.
+生成的优化脚本包含部署时项目的绝对路径。移动运行目录后，应检查并修改该路径，再提交优化作业。
 
 
-Common Problems
----------------
+常见问题
+--------
 
-### Online Bootstrap Produces No Structures
+### 在线初始化没有生成结构
 
-Check:
+检查：
 
 ```console
 $ command -v calypso.x
@@ -1037,35 +909,34 @@ $ find DFT/INIT \( -name calypso.log -o -name pyxtal.log \) -print
 $ find RSS/Base -name '*.res' | wc -l
 ```
 
-The formula must contain valid element symbols, and all pair distances used by
-that formula should be present in the deployed bond table.
+化学式需使用正确的元素符号，涉及的元素对距离需已包含在部署键长表中。
 
 
-### Offline `mkdft` Finds No Structures
+### 离线 `mkdft` 找不到结构
 
-For iteration 0:
+第 0 轮检查：
 
 ```console
 $ find RSS/Base -name '*.res' | head
 ```
 
-For later iterations:
+后续迭代检查：
 
 ```console
 $ find RELAX/IT$((IT-1))/FPC -name '*.res'
 ```
 
 
-### DFT Jobs Are Not Submitted
+### DFT 未提交
 
-Check Slurm, the partition name, and user job limits:
+检查 Slurm、分区名和用户作业限制：
 
 ```console
-$ command -v safe_sbatch
+$ command -v acnn_sbatch
 $ squeue -u "$USER"
 ```
 
-For VASP, verify that the pseudopotential filenames match the element names:
+VASP 还需确认赝势文件名与元素一致：
 
 ```text
 POTCAR-Sr
@@ -1073,61 +944,57 @@ POTCAR-B
 ```
 
 
-### No Training Data Is Generated
+### 没有生成训练数据
 
-Check whether the DFT calculations finished successfully:
+检查 DFT 是否完成：
 
 ```console
 $ find XSF/IT0 -name '*.xsf' | wc -l
 $ tail -n 100 XSF/log
 ```
 
-`POT/tr` depends on the XSF data. An empty `XSF/IT*` directory cannot produce
-a valid training round.
+`POT/tr` 依赖 XSF 数据，空的 `XSF/IT*` 目录不能提供有效训练数据。
 
 
-### Too Many Structures Hit the Bond Limit
+### 太多结构触及键长限制
 
-Inspect:
+检查：
 
 ```console
 $ find RELAX/IT*/LIM -name '*limit*.res' | wc -l
 ```
 
-Review `min_bonds` and `bonds_scale` in `in.seed`. For online mode, also
-inspect the latest output from `RELAX/update_bonds_scale`. Unrealistic pair
-distances can cause either relaxation mode to stop early.
+检查 `in.seed` 中的 `min_bonds` 和 `bonds_scale`，在线模式还应查看 `RELAX/update_bonds_scale` 的输出。不合理的元素对距离可能使优化提前停止。
 
 
-### The Phase Diagram Is Empty
+### 相图为空
 
-Check:
+检查：
 
 ```console
 $ cat PD/IT0/cam
 $ find SEED -name '*.res'
 ```
 
-The phase diagram uses both labeled structures and seed structures. Missing
-elemental endpoints can make the hull empty or difficult to interpret.
+相图同时使用标注结构和端点。缺少元素端点时，凸包可能为空或难以解释。
 
 
-Minimal Command Summary
------------------------
+最简命令汇总
+------------
 
-For a configured online run:
+配置完成后，在线模式运行：
 
 ```console
 $ ./auto-online > log 2>&1
 ```
 
-For a configured offline run:
+离线模式运行：
 
 ```console
 $ ./auto > log 2>&1
 ```
 
-For one manual shared DFT/training sequence using VASP:
+以 VASP 为例，手动运行共用的 DFT／训练阶段：
 
 ```console
 $ cd DFT && ./mkdft vasp > log 2>&1 && cd ..
@@ -1141,18 +1008,18 @@ $ cd POT && ./tr && cd ..
 $ acnn_wait TRAINSrB
 ```
 
-Continue online with:
+随后继续在线流程：
 
 ```console
 $ cd RELAX
 $ ./update_bonds_scale >> log 2>&1
-$ ./dyn_online_slurm_submit ../RSS/comp.txt >> log 2>&1
+$ ./dyn_online_submit ../RSS/comp.txt >> log 2>&1
 $ cd ..
 $ acnn_wait RELAXSrB
 $ cd RELAX && ./ppr_online >> log 2>&1 && cd ..
 ```
 
-Or continue offline with:
+或继续离线流程：
 
 ```console
 $ cd RELAX && echo "y" | ./dyn_batch_relax_bfgs > log 2>&1 && cd ..
@@ -1160,6 +1027,4 @@ $ acnn_wait RELAXSrB
 $ cd RELAX && ./ppr >> log 2>&1 && cd ..
 ```
 
-> ACNN has been tested across multiple systems and demonstrates high
-> efficiency, reliability, and success rate (except for those who don't know
-> how to use it).
+> ACNN 已在多个体系中经过测试，表现出较高的效率、可靠性和成功率（不会使用的人除外）。

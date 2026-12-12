@@ -10,56 +10,53 @@ permalink: /faq/
 <div class="faq-list" markdown="1">
 
 <details class="faq-item" markdown="1">
-<summary>Does the ACNN structure-prediction workflow support job systems other than Slurm?</summary>
+<summary>Which task systems does the workflow support, and how do I select one?</summary>
 
-Currently, the automated ACNN structure-prediction workflow only supports Slurm.
+ACNN-CSP supports **Slurm, Torque and single-node Bash**. Select the task system when deploying:
 
-The workflow scripts submit and monitor first-principles calculations through Slurm job commands. Other schedulers, such as PBS, LSF, or local workstation queues, are not supported by the current automated workflow. Users who want to run ACNN with another job system would need to adapt the submission and monitoring scripts manually.
+- `-S slurm`: Slurm, the default.
+- `-S torque`: Torque.
+- `-S bash`: direct execution on one allocated node or dedicated server.
+
+The workflow uses `acnn_sbatch`, `acnn_wait` and `acnn_limitjob` for submission and monitoring. Set job cores and concurrency to match the available resources. See the [CSP tutorial]({{ '/tutorials/crystal-structure-prediction/' | relative_url }}) for deployment and resource settings.
+
+To support another task system, update `acnn_scheduler` and the corresponding workflow scripts, or contact the developers.
 
 </details>
 
 <details class="faq-item" markdown="1">
-<summary>In crystal structure prediction, what are atomic volume and minimum bond length used for? How should I set them?</summary>
+<summary>What are atomic volume and minimum bond length used for? How should I set them?</summary>
 
-In the ACNN crystal-structure-prediction workflow, atomic volume and minimum bond length are input parameters used during candidate structure generation and relaxation. They help keep the generated and relaxed structures physically reasonable before the next round of first-principles labeling.
+Atomic volume sets the initial cell-size scale for generated structures. The workflow estimates it from the composition and target pressure, so it normally does not need to be entered manually. To adjust the starting volume, edit `volume_scale` in the selected generation script.
 
-The atomic volume provides an initial estimate of the cell size for generated candidate structures. In the current ACNN-CSP workflow, this part is handled automatically during deployment and online structure generation: the workflow estimates pressure-dependent crystal volumes from the composition and target pressure, then writes the corresponding settings into the generated structure-generation inputs.
-
-In most new searches, you do not need to estimate atomic volumes manually. Instead, check that the target pressure, composition list, and element symbols are correct before running the online workflow. Manual volume editing is mainly useful for advanced troubleshooting or for unusual systems where you already know that the automatic estimate is inappropriate.
-
-The minimum bond length defines the shortest allowed distance for each element pair, such as `A-A`, `A-B`, and `B-B`. In the ACNN workflow, these values are used as safety checks during structure relaxation. If atoms become unrealistically close, the structure can be flagged or stopped instead of being treated as a valid candidate.
-
-For example, the [crystal structure prediction tutorial]({{ '/tutorials/crystal-structure-prediction/' | relative_url }}) defines pairwise limits through `min_bonds`, and applies a scaling factor through `bonds_scale`:
+For online random generation, pair-distance constraints are set by the `DIST` table in `RELAX/dyn_online_calypso_acnn` or `RELAX/dyn_online_pyxtal_acnn`. Relaxation safety checks use `min_bonds` in `in.seed`, multiplied by `bonds_scale`:
 
 ```bash
 min_bonds="Sr-Sr=2.075,Sr-B=1.671,B-B=1.267"
 bonds_scale=".7"
 ```
 
-A good starting strategy is:
-
-1. Estimate reasonable pair distances from known compounds, covalent/ionic radii, or relaxed reference structures.
-2. Use slightly conservative values at the beginning so that obviously unphysical structures are filtered out.
-3. Check how many structures hit the bond limit during relaxation.
-4. If too many structures are rejected, review `min_bonds` and `bonds_scale`; overly large minimum distances may stop valid candidates too early.
-5. If many structures contain unrealistically short contacts, increase the relevant minimum bond distances or inspect the structure-generation settings.
-
-In short, atomic volume controls the initial cell-size scale, while minimum bond length controls short-range structural safety during relaxation.
+Choose pair distances with reference to known or relaxed structures at the target pressure. Check why structures enter `LIM`: frequent rejections may reflect the model or overly restrictive cutoffs. Generation constraints and relaxation safety thresholds can be adjusted separately.
 
 </details>
 
 <details class="faq-item" markdown="1">
-<summary>In crystal structure prediction, how should I set `comp.txt`?</summary>
+<summary>How should I set <code>RSS/comp.txt</code>? Can I add compositions later?</summary>
 
-In the ACNN crystal-structure-prediction workflow, `comp.txt` defines the target compositions used for candidate structure generation. The structure-generation scripts read this file to decide which stoichiometries should be sampled in the search.
+Use two columns: the full-cell chemical formula and the total candidate count requested for that formula in each online search iteration:
 
-If you already know the composition range you want to explore, it is usually best to include the full target composition set from the beginning. This allows the initial candidate structures, the active-learning iterations, and the evolving ACNN potential to cover the intended composition space more consistently.
+```text
+# formula  structures
+SrB        10
+SrB2       10
+Sr2B5      10
+```
 
-You can also add new compositions later. In that case, update `comp.txt`, generate or add candidate structures for the new compositions, and continue the workflow. This is useful when early results suggest that an additional composition region should be sampled.
+Identical formula strings are merged by summing their counts. `SrB2` and `Sr2B4` request different cell sizes. The count is per iteration, not per batch or a DFT-labeling quota.
 
-However, adding a very different composition late in the workflow may require some care. The current ACNN potential has been trained mainly on the structures and compositions already sampled, so its predictions may be less reliable for newly introduced composition regions. If the new compositions are close to the existing search space, continuing from the current workflow is usually reasonable. If they are far from the original composition range, it may be safer to add enough first-principles-labeled seed structures, expand the candidate-structure set, or start a new run.
+During iteration-0 initialization, the total is controlled separately by `total_structures` in `DFT/init_online`; the second column is used for subsequent online searches.
 
-In short, `comp.txt` controls which compositions are explored. For a broad phase-diagram search, include the main target compositions as early as possible; for follow-up exploration, new compositions can be added later, but the training-data coverage should be checked carefully.
+You can add compositions or change counts before the next relaxation queue is created. Online mode generates structures for the updated requests. Editing `comp.txt` does not change an already-created queue. When extending into a new composition region, check that the DFT training data cover it.
 
 </details>
 
@@ -77,13 +74,18 @@ In online mode, gradually increase the number of structures requested for each c
 </details>
 
 <details class="faq-item" markdown="1">
-<summary>Why do different compositions have uneven numbers of structures in XSF or PD, and how can I increase sampling for specific compositions?</summary>
+<summary>Why are structure counts uneven across compositions, and how can I increase sampling?</summary>
 
-The main reason is the composition-selection strategy. ACNN ranks compositions by enthalpy relative to the convex hull and samples only the `Cmax` compositions with the lowest values, selecting up to `N` structures from each. Higher-enthalpy compositions outside this selection are not sampled in that iteration. Over successive iterations, this can produce uneven numbers of structures across compositions. Differences in calculation success, data cleaning, and subsequent filtering can further contribute to the imbalance.
+Online post-processing selects compositions using their energy relative to the convex hull. The controls are near the top of `RELAX/ppr_online`:
 
-You can adjust `Cmax` to broaden the composition coverage and `N` to change the number of structures selected per composition. If `Cmax` exceeds the total number of available compositions, all compositions are selected, with up to `N` structures each. This gives uniform sampling across compositions, provided each has enough eligible candidates; the final numbers in XSF or PD may still differ after calculations and filtering.
+```bash
+ncomp=120
+nstruct=5
+```
 
-The default strategy does not impose a preference for specific compositions, since the desired emphasis varies between research tasks. To favor particular compositions, increase their representation in the candidate structure pool in offline mode, or increase their requested structure counts in `RSS/comp.txt` in online mode. This increases their exploration opportunities, but does not bypass the convex-hull-based selection.
+`ncomp` limits the number of compositions selected, and `nstruct` limits the number of structures per selected composition. Deduplication also removes repeated candidates and candidates matching historical PD structures. Some compositions therefore contribute fewer new structures, or none. Failed DFT calculations and data filtering can further reduce the final XSF counts.
+
+To explore a particular composition more thoroughly, increase its requested count in `RSS/comp.txt`; offline mode can use more candidates of that composition in `RSS/Base`. Increase `ncomp` to broaden composition coverage or `nstruct` to retain more eligible structures per composition. These are selection limits, so final labeled-data counts need not be equal.
 
 </details>
 

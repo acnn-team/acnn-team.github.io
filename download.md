@@ -12,7 +12,7 @@ permalink: /download/
 <section class="download-hero">
   <p class="download-kicker">ACNN Package</p>
   <h2>Download ACNN-CSP and review release updates.</h2>
-  <p>ACNN-CSP is currently distributed directly from this website as a Linux x86-64 local Conda channel archive. The archive installs ACNN executables, ACNN-Relax, crystal-structure prediction utilities, workflow tools, and declared runtime dependencies.</p>
+  <p>ACNN-CSP is currently distributed directly from this website as a Linux x86-64 local Conda channel archive. Install ACNN executables, ACNN-Relax, structure-prediction and phonon tools from this channel; Conda resolves the declared dependencies from conda-forge.</p>
   <div class="download-actions">
     <a class="download-button" href="{% include download-url.html path=current.download_url %}">{{ current.download_label }}</a>
     <a class="download-link" href="{{ current.checksum_url | relative_url }}">{{ current.checksum_label }}</a>
@@ -81,12 +81,20 @@ permalink: /download/
         <p class="release-status">{{ release.status }}</p>
         {% if release.notes %}
           <h4>New Features</h4>
+          <ul>
+            {% for note in release.notes %}
+              <li>{{ note }}</li>
+            {% endfor %}
+          </ul>
         {% endif %}
-        <ul>
-          {% for note in release.notes %}
-            <li>{{ note }}</li>
-          {% endfor %}
-        </ul>
+        {% if release.changes %}
+          <h4>Changes</h4>
+          <ul>
+            {% for change in release.changes %}
+              <li>{{ change }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
         {% if release.bug_fixes %}
           <h4>Bug Fixes</h4>
           <ul>

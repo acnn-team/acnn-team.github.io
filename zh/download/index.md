@@ -12,7 +12,7 @@ permalink: /zh/download/
 <section class="download-hero">
   <p class="download-kicker">ACNN 软件包</p>
   <h2>下载 ACNN-CSP，并查看版本更新记录。</h2>
-  <p>ACNN-CSP 目前直接通过官网提供下载，发布形式为 Linux x86-64 本地 Conda channel 压缩包。该压缩包包含 ACNN 可执行程序、ACNN-Relax、晶体结构预测工具、工作流工具和声明的运行时依赖。</p>
+  <p>ACNN-CSP 目前直接通过官网提供下载，发布形式为 Linux x86-64 本地 Conda channel 压缩包。通过该 channel 安装 ACNN 可执行程序、ACNN-Relax、结构预测和声子工具，声明的依赖由 Conda 从 conda-forge 解析安装。</p>
   <div class="download-actions">
     <a class="download-button" href="{% include download-url.html path=current.download_url %}">下载 ACNN-CSP {{ current.version }}</a>
     <a class="download-link" href="{{ current.checksum_url | relative_url }}">SHA256 校验文件</a>
@@ -81,12 +81,20 @@ permalink: /zh/download/
         <p class="release-status">{{ release.status_zh | default: release.status }}</p>
         {% if release.notes_zh %}
           <h4>新功能</h4>
+          <ul>
+            {% for note in release.notes_zh %}
+              <li>{{ note }}</li>
+            {% endfor %}
+          </ul>
         {% endif %}
-        <ul>
-          {% for note in release.notes_zh %}
-            <li>{{ note }}</li>
-          {% endfor %}
-        </ul>
+        {% if release.changes_zh %}
+          <h4>变更</h4>
+          <ul>
+            {% for change in release.changes_zh %}
+              <li>{{ change }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
         {% if release.bug_fixes_zh %}
           <h4>问题修复</h4>
           <ul>

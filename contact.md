@@ -9,7 +9,7 @@ permalink: /contact/
 
 For questions about ACNN, please contact:
 
-**Jiaxiang Li**<br>
+**Jiaxiang Li** (developer & maintainer)<br>
 [jiaxiang22@mails.jlu.edu.cn](mailto:jiaxiang22@mails.jlu.edu.cn)
 
 ## Contributors

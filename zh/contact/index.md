@@ -8,7 +8,7 @@ lang-ref: contact
 
 如需咨询 ACNN 相关问题，请联系：
 
-**Jiaxiang Li**<br>
+**Jiaxiang Li** (developer & maintainer)<br>
 [jiaxiang22@mails.jlu.edu.cn](mailto:jiaxiang22@mails.jlu.edu.cn)
 
 ## 贡献者

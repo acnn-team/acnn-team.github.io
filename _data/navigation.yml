@@ -74,9 +74,9 @@ zh:
           url: /zh/technical-reference/res-file/
         - title: xsf 格式
           url: /zh/technical-reference/xsf-file/
-    - title: Tutorials
+    - title: 教程
       children:
-        - title: Crystal structure prediction
+        - title: 晶体结构预测
           url: /zh/tutorials/crystal-structure-prediction/
     - title: 外部链接
       children:
