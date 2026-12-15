@@ -8,13 +8,13 @@ sidebar:
   nav: "docs"
 ---
 
-This reference describes the tools installed by ACNN-CSP 1.4.0. It covers deployment, scheduler control, structure generation and deduplication, DFT conversion, phonons, databases and analysis.
+Command-line utilities included in ACNN-CSP 1.4.0.
 
 ## Deployment and scheduler helpers
 
 ### `acnn_deploy`
 
-Deploy an active-learning workflow:
+Deploy a complete active-learning run directory.
 
 ```console
 $ acnn_deploy \
@@ -27,81 +27,75 @@ $ acnn_deploy \
 
 | Option | Meaning |
 | --- | --- |
-| `-p, --pressure` | Required pressure in GPa. |
-| `-s, --seed` | Required chemical system; correctly capitalized element symbols. |
-| `-b, --minbonds` | Required positive distance for every unordered element pair, including same-element pairs, in Å. |
-| `-n, --partition` | Required native queue/partition name; `-n ""` uses its default. Bash does not submit to this queue. |
-| `-e, --backend` | Required DFT backend: `vasp` or `ares`. |
+| `-p, --pressure` | Target pressure in GPa. |
+| `-s, --seed` | Chemical system, e.g. `SrB`. |
+| `-b, --minbonds` | Minimum distance for each element pair, including like pairs (Å). |
+| `-n, --partition` | Slurm partition or Torque queue. Bash ignores the value. |
+| `-e, --backend` | DFT backend (`vasp` or `ares`). |
 | `-g, --generator` | Random generator: `calypso` (default) or `pyxtal`. |
 | `-S, --scheduler` | Task system: `slurm` (default), `torque` or `bash`. |
 
-Each option may appear only once. Both DFT backends are generated; `auto` and `auto-online` use the selected backend. `-S bash` creates named job scripts such as `FPSrB-vasp.sh`, `TRAINSrB.sh` and `RELAXSrB-worker.sh`.
+The first five options are required in 1.4.0. Each option may appear only once.
 
 ### `acnn_sbatch`
 
-Submit a generated job script through the selected task system:
+Submit a job script using Slurm, Torque or Bash.
 
-```bash
-acnn_sbatch sub-vasp.sh
+```console
+$ acnn_sbatch sub-vasp.sh
 # Bash deployment, from its DFT directory:
-acnn_sbatch FPSrB-vasp.sh
+$ acnn_sbatch FPSrB-vasp.sh
 ```
-
-The helper selects `sbatch`, `qsub`, or background Bash execution. Use scripts deployed for the corresponding scheduler; it does not translate arbitrary Slurm directives into PBS resource requests. Submission failures are reported and retried every 30 seconds. A response that may already contain an accepted job ID is not blindly resubmitted.
 
 ### `acnn_wait`
 
-Wait for the current user's matching jobs to finish; the default interval is 30 seconds:
+Wait for all your jobs with the specified name to finish.
 
-```bash
-acnn_wait FPSrB
-acnn_wait TRAINSrB
-acnn_wait RELAXSrB
+```console
+$ acnn_wait FPSrB
+$ acnn_wait TRAINSrB
+$ acnn_wait RELAXSrB
 ```
 
-Slurm/Torque are selected from the job environment and available commands. A Bash deployment's `.acnn-scheduler` marker selects local process tracking; keep the workflow under that project directory. Bash job names come from the script filename. Use different job names for simultaneously running projects, and update the submission, wait and limit names together when renaming.
+In Bash mode, run these commands from the project directory or a subdirectory. Use distinct job names for concurrent projects.
 
 ### `acnn_limitjob`
 
-Wait until the matching job count is below a limit. The default polling interval is 20 seconds:
+Wait until fewer than four `FPSrB` jobs remain before submitting another.
 
-```bash
-acnn_limitjob FPSrB 4
+```console
+$ acnn_limitjob FPSrB 4
 ```
-
-DFT batch scripts use this command to control concurrency. It applies to Slurm, Torque and Bash with the same interface.
 
 ### `acnn_scheduler`
 
-Shared scheduler interface used by the wrappers:
+List jobs by name or working directory.
 
-```bash
-acnn_scheduler jobs --name RELAXSrB
-acnn_scheduler jobs --name RELAXSrB --directory "$PWD" --exact-directory
+```console
+$ acnn_scheduler jobs --name RELAXSrB
+$ acnn_scheduler jobs --name RELAXSrB --directory "$PWD" --exact-directory
 ```
-
-Normal workflow use remains `acnn_sbatch`, `acnn_wait` and `acnn_limitjob`. Slurm/Torque detection does not need a project marker; only Bash deployment creates one.
 
 ## Random and genetic structure generation
 
 ### `acnn_xtalgen`
 
-Generate symmetry-constrained random structures with PyXtal, using the full cell composition and volume:
+Generate random structures with PyXtal. Specify the full cell composition and volume (Å³).
 
-```bash
-acnn_xtalgen --formula Sr4B25 --count 5 --volume 250 \
+```console
+$ acnn_xtalgen --formula Sr4B25 --count 5 --volume 250 \
   --bonds 'Sr-Sr=2.075,Sr-B=1.671,B-B=1.267' \
   --output xtal_output
 ```
 
-Compatible groups in 2–230 are screened using Wyckoff multiplicities. Groups are shuffled in complete rounds, and failed attempts are replaced until the requested count or `--max-attempts` is reached. `--timeout` defaults to 30 seconds per attempt. `--sg-cache FILE` caches the compatible-group list. Outputs include named `.res` files, `generated_res.list`, `generation.json` and `attempts.jsonl`; `--res-dir DIR` places RES files separately. The generated POSCAR representation uses `Direct`.
+The default search covers compatible space groups from 2 to 230. Each attempt has a 30-second timeout. Use `--sg-cache FILE` to reuse the group list.
 
 ### `acnn_gagen`
 
-Generate unrelaxed RES offspring from parent RES structures with the same full-cell composition:
+Generate offspring from parent `.res` files with the same atom count for each element.
 
-```bash
-acnn_gagen -p KEEP -o children -n 20 \
+```console
+$ acnn_gagen -p KEEP -o children -n 20 \
   -d Sr-Sr=2.075 Sr-B=1.671 B-B=1.267 -b 0.7 -T 60 -s 140
 ```
 
@@ -116,113 +110,117 @@ acnn_gagen -p KEEP -o children -n 20 \
 | `-T, --timeout` | Limit per target child, including retries; standalone default `infinite`. |
 | `-s, --seed` | Random seed; standalone default 42. |
 
-Use `--single-parent-mutations` to allow mutations when only one distinct parent remains. Children use method codes `GC`, `GS`, `GR`, `GP`, `GM`, with matching filenames and RES internal names. They carry an unrelaxed marker and unknown-energy placeholders; optimize them before treating them as ranked results.
-
-Online workers choose a fresh seed for each batch. Their defaults are GA enabled, ratio 0.5, bond scale 0.7 and timeout 60 seconds per child; random generation fills missing GA children. ASE-GA 1.0.3 is included by the Conda dependency recipe.
+Use `--single-parent-mutations` when only one parent remains. Relax the offspring before ranking them by enthalpy.
 
 ## Structure deduplication
 
 ### `acnn_dedup`
 
-Deduplicate full-cell AIRSS/ACNN `.res` files:
+Deduplicate `.res` structures by reduced composition.
 
-```bash
-acnn_dedup
-acnn_dedup -d KEEP -d new_batch -l 2
-find RELAX -type f -name '*.res' | acnn_dedup -l 3 -j 4
-acnn_dedup -d candidates --reference PD -r -l 3 --format list > selected.list
+```console
+$ acnn_dedup
+$ acnn_dedup -d KEEP -d new_batch -l 2
+$ find RELAX -type f -name '*.res' | acnn_dedup -l 3 -j 4
+$ acnn_dedup -d candidates --reference PD -r -l 3 --format list > selected.list
 ```
 
-With no paths it scans `.res` files in the current directory, or reads paths from a pipe. Add `-r` for recursive directory scans. Other structure formats are not accepted; unreadable/invalid RES inputs are skipped. An empty input prints only the table header.
+With no arguments, read paths from a pipe or scan the current directory. Use `-r` to include subdirectories and `-j` to process compositions in parallel.
 
 | Level | Matching stages |
 | --- | --- |
 | 1 | Same atom count, identical valid space-group strings, ΔH≤0.0001 eV/atom and ΔV≤0.0001 Å³/atom. Pressure is not compared. |
 | 2 (default) | Level 1, then an element-aware PDD fingerprint, tolerance 0.01 Å. It can compare different fu counts. |
-| 3 | Level 1 and PDD, then strict StructureMatcher tolerances. |
-| 4 | Level 1 and PDD, then looser StructureMatcher tolerances. |
+| 3 | Level 2, then StructureMatcher with strict tolerances. |
+| 4 | Level 2, then StructureMatcher with looser tolerances. |
 
-Levels 3/4 differ only in their final StructureMatcher tolerance; level 4 does not repeat level 3. Comparison groups use reduced composition. Representatives default to the lowest enthalpy per atom; `--order input` preserves the first match. Reference matches exclude candidates regardless of energy. `--keep N` truncates each composition after deduplication. `-j` parallelizes composition groups.
+By default, keep the lowest enthalpy per atom in each group. `--order input` keeps the first match. `--reference` excludes matches to reference structures. `--keep N` limits the results per composition.
 
-The table reports volume/enthalpy per fu, original-cell nfu and group size. For each formula, the minimum enthalpy is absolute and the other values are relative. Input files are retained unless `--delete` is explicitly added; it removes duplicates, not unique representatives omitted by `--keep`. Online KEEP uses level 2 and PPR uses level 3 by default.
+Volume and enthalpy are per formula unit. For each composition, the lowest enthalpy is absolute and the others are relative to it.
+
+`--delete` removes duplicates, including reference matches. Files excluded only by `--keep` are preserved.
 
 ## DFT output to seed structures
 
 ### `acnn_dft2seed`
 
-Use the backend-detecting entry point, or call a backend directly:
+Convert a VASP or ARES calculation to an endpoint `.res` file.
 
-```bash
-acnn_dft2seed calculation/OUTCAR SEED/Sr.res
-acnn_dft2seed calculation/ares.log SEED/B.res
-acnn_dft2seed calculation/ SEED/reference.res
-acnn_outcar2seed OUTCAR SEED/Sr.res
-acnn_ares2seed ares.log SEED/B.res
+```console
+$ acnn_dft2seed calculation/OUTCAR SEED/Sr.res
+$ acnn_dft2seed calculation/ares.log SEED/B.res
+$ acnn_dft2seed calculation/ SEED/reference.res
 ```
 
-Directory input must contain exactly one report backend. VASP uses the final completed, electronically converged frame; ARES supports 2026 SCF reports. `cabal` and `rres` write the RES geometry, name and symmetry.
+A directory must contain either `OUTCAR` or `ares.log`. If both exist, specify the file.
 
-RES pressure is the external input pressure in GPa (`PSTRESS/10` for VASP, recorded `[LATT] PRESS` for ARES). If absent, pressure can be inferred from the reported enthalpy/free-energy difference and volume. Enthalpy is the total cell enthalpy, including external pV once, not per atom or fu. The RES internal name matches the output basename. Incomplete input reports `INCOMPLETE` and preserves existing endpoints.
+The RES file records external pressure (GPa) and total cell enthalpy (eV), including pV. Incomplete input reports `INCOMPLETE` and leaves existing files unchanged.
 
 ### `acnn_outcar2seed`
 
-VASP-specific entry: `acnn_outcar2seed OUTCAR OUTPUT.res`, using the validation and RES metadata rules above.
+Convert the final electronically converged VASP frame.
+
+```console
+$ acnn_outcar2seed OUTCAR SEED/Sr.res
+```
 
 ### `acnn_ares2seed`
 
-ARES 2026-specific entry: `acnn_ares2seed ares.log OUTPUT.res`, using the validation and RES metadata rules above.
+Convert a converged ARES 2026 SCF report.
+
+```console
+$ acnn_ares2seed ares.log SEED/B.res
+```
 
 ## DFT output to ACNN training data
 
 ### `dft2xsf` and the VASP converters
 
-The workflow's shared conversion entry recognizes VASP/ARES per calculation:
+Convert DFT results from one iteration to `.xsf` training files. The backend is detected automatically.
 
-```bash
-dft2xsf DFT XSF 0 SrB
+```console
+$ dft2xsf DFT XSF 0 SrB
 ```
 
-It writes `XSF/IT0/IT0_SCF_*.xsf` and `IT0_OPT_*.xsf`. VASP SCF groups export all validated frames; OPT groups export only the final frame. One converter process is reused per group.
+This example writes to `XSF/IT0/`. For VASP, SCF exports all valid frames and OPT exports the last frame.
 
 Single-file and batch VASP conversion are also available:
 
-```bash
-vasp2xsf.py calculation/OUTCAR > trajectory.xsf
-vasp2xsf_end.py calculation/OUTCAR > final.xsf
-find DFT/IT0/SCF -name OUTCAR | vasp2xsf.py -o XSF/IT0 -p IT0_SCF_
+```console
+$ vasp2xsf.py calculation/OUTCAR > trajectory.xsf
+$ vasp2xsf_end.py calculation/OUTCAR > final.xsf
+$ find DFT/IT0/SCF -name OUTCAR | vasp2xsf.py -o XSF/IT0 -p IT0_SCF_
 ```
 
-Reports must finish normally and have electronic SCF convergence for every exported frame. Energy, forces and stress must be present and finite. Missing labels are never replaced with zeros; invalid calculations report `INCOMPLETE` and batch conversion continues. POSCAR/XDATCAR geometry alone cannot supply training labels.
+Each frame requires electronic convergence, energy, forces and stress. Batch conversion reports `INCOMPLETE` for invalid inputs and continues.
 
 ### `acnn_ares2xsf`
 
-Read ARES 2026 `ares.log` directly:
+Convert ARES 2026 single-point SCF results to `.xsf` files.
 
-```bash
-acnn_ares2xsf calculation/ares.log > sample.xsf
-acnn_ares2xsf -d DFT/IT0 -o XSF/IT0
-find DFT/IT0/SCF -name ares.log | acnn_ares2xsf -o XSF/IT0 -p IT0_SCF_
+```console
+$ acnn_ares2xsf calculation/ares.log > sample.xsf
+$ acnn_ares2xsf -d DFT/IT0 -o XSF/IT0
+$ find DFT/IT0/SCF -name ares.log | acnn_ares2xsf -o XSF/IT0 -p IT0_SCF_
 ```
 
-Batch mode converts and writes one report at a time in one process. Output names include relative calculation paths. It validates completion, electronic convergence, species, atom counts and units, then writes total energy, positions, forces and the virial. Incomplete calculations report `INCOMPLETE` without stopping the batch or overwriting a valid existing result. The reader handles ARES 2026 SCF reports; relaxation trajectories are not supported.
+Batch mode writes one file per calculation. Incomplete reports are skipped without overwriting existing results.
 
 ### `acnn_recycling`
 
-Convert complete labeled outputs through the general dataset interface:
+Convert VASP or Quantum ESPRESSO outputs to training data.
 
-```bash
-acnn_recycling run*/OUTCAR
-acnn_recycling --calc qe --outdir qe_xsf run*/scf.out
+```console
+$ acnn_recycling run*/OUTCAR
+$ acnn_recycling --calc qe --outdir qe_xsf run*/scf.out
 ```
-
-VASP labels pass the shared finite-property/convergence checks. Geometry-only VASP inputs cannot become labeled training data. For ARES 2026, use `acnn_ares2xsf` above.
 
 ### `acnn_checkdt`
 
 Check `.xsf` data for excessive force components:
 
-```bash
-acnn_checkdt -f 50 XSF/IT0
+```console
+$ acnn_checkdt -f 50 XSF/IT0
 ```
 
 The standalone defaults are 75 eV/Å and the current directory. Rejected files have the `.xsf` suffix removed so subsequent training scans exclude them.
@@ -233,15 +231,15 @@ The standalone defaults are 75 eV/Å and the current directory. Rejected files h
 
 Run force-constant and phonon calculations using an ACNN model:
 
-```bash
-acnn_phonon model-last candidate.res -o candidate.phonon
-acnn_phonon model-last candidate.res --supercell 3 3 3 --mesh 20 20 20
-acnn_phonon model-last candidate.res --pressure 40 --fixed-cell
+```console
+$ acnn_phonon model-last candidate.res -o candidate.phonon
+$ acnn_phonon model-last candidate.res --supercell 3 3 3 --mesh 20 20 20
+$ acnn_phonon model-last candidate.res --pressure 40 --fixed-cell
 ```
 
-The default relaxes the cell and positions at the external pressure from RES or `--pressure`, with primitive reduction before and after relaxation. `--fixed-cell` relaxes positions only; `--keep-cell` keeps the input cell representation. Default force/stress thresholds are 1e-4 eV/Å and 0.01 GPa. `--no-relax` skips optimization but retains equilibrium checks.
+By default, the cell and atomic positions are relaxed at the pressure in the RES file. Use `--pressure` to override it or `--fixed-cell` to relax positions only.
 
-Default supercell spans are at least 12 Å (maximum 2000 atoms), displacement 0.01 Å and q mesh 20×20×20. These parameters require convergence checks for final scientific results. The output directory must be new. Outputs include:
+Choose a new output directory. Main outputs include
 
 - Run records: `summary.json`, `run.log`, `model.log`.
 - Structures: `POSCAR`, `PRIMITIVE.vasp`.
@@ -249,7 +247,7 @@ Default supercell spans are at least 12 Å (maximum 2000 atoms), displacement 0.
 - Bands and mesh: `band.yaml`, `mesh.npz`.
 - Density of states and plot: `total_dos.dat`, `band_dos.png`.
 
-If the input omits elements present in the model, supply the full set, e.g. `--types Sr B`. Stable/unstable/borderline reports refer to sampled q points; failed calculations are not reported as stable. This command does not submit DFT jobs or train a model.
+If the structure omits an element in the model, specify all model elements with `--types Sr B`. Stability is assessed at the sampled q points.
 
 ## Relaxation post-processing and safety checks
 

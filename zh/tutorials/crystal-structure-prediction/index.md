@@ -84,7 +84,16 @@ DFT  PD  POT  RELAX  RSS  SEED  XSF  auto  auto-online
 
 部署脚本提供工作流模板。提交前需要检查集群路径、DFT 输入参数、赝势和 Slurm 资源。
 
-VASP 首先检查生成的输入模板：
+<div class="dft-tabs" role="group" aria-label="DFT 后端">
+  <input type="radio" name="dft-backend" id="dft-vasp" aria-controls="vasp-settings" checked>
+  <label for="dft-vasp">VASP</label>
+  <input type="radio" name="dft-backend" id="dft-ares" aria-controls="ares-settings">
+  <label for="dft-ares">ARES</label>
+  <div id="vasp-settings" markdown="1">
+
+**VASP**（*Vienna Ab initio Simulation Package*）是一款基于第一性原理的原子级材料模拟软件，可用于电子结构计算和量子力学分子动力学模拟等。
+
+首先检查生成的输入模板：
 
 ```console
 $ vi DFT/dyn_vasp_in
@@ -98,8 +107,6 @@ $ vi DFT/dyn_vasp_in
 $ vi DFT/sub-vasp.sh
 ```
 
-生成的 DFT 作业使用单节点 MPI，通信配置应适用于单节点共享内存。
-
 为每个元素准备一个 VASP 赝势文件：
 
 ```console
@@ -108,11 +115,42 @@ $ ls DFT/POTCAR-*
 DFT/POTCAR-B  DFT/POTCAR-Sr
 ```
 
-训练和结构优化脚本中也包含集群相关的 Slurm 设置：
+  </div>
+  <div id="ares-settings" markdown="1">
+
+**ARES**（*Ab initio atomic mateRial modEling Software at JLU*）是由吉林大学自主开发的第一性原理原子级材料模拟软件套件。
+
+使用 `-e ares` 部署后，检查生成的输入模板：
+
+```console
+$ vi DFT/dyn_ares_in
+```
+
+默认 `ECUT` 为 30 Ha，`KSPACING` 为 0.2 Å⁻¹。部署时指定的 `-p 40` 对应 `PRESS = 40`（GPa）。
+
+检查 ARES Slurm 脚本，按本机环境修改初始化脚本和可执行程序路径：
+
+```console
+$ vi DFT/sub-ares.sh
+```
+
+在 `DFT/` 中为每个元素放置一个以元素符号开头的 UPF 赝势文件。脚本会自动匹配。
+
+```console
+$ ls DFT/*.UPF
+
+DFT/B.UPF  DFT/Sr.UPF
+```
+
+  </div>
+</div>
+
+生成的 DFT 作业使用单节点 MPI，通信配置应适用于单节点共享内存。
+
+也请检查训练脚本中的环境和资源设置（通常不需要改）。
 
 ```console
 $ vi POT/sub.sh
-$ vi RELAX/dyn_batch_relax_bfgs
 ```
 
 > **注意：** 检查每个生成的 Slurm 脚本中的环境初始化。编译器环境脚本和 DFT 可执行程序路径取决于具体安装位置。
@@ -126,7 +164,7 @@ $ vi RELAX/dyn_batch_relax_bfgs
 端点使用 [`.res` 格式]({{ '/zh/technical-reference/res-file/' | relative_url }}) 保存：
 
 ```console
-$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res
+$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res    # use ares.log instead for ARES
 $ mv SrB-end-Sr-1.res SEED/
 ```
 

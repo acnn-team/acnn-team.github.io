@@ -1,0 +1,53 @@
+---
+---
+
+.dft-tabs {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1em;
+
+  > input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  > label {
+    margin: 0;
+    padding: .55em 1.25em;
+    color: #1f2933;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.35;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+
+  > input:checked + label {
+    color: #063E72;
+    border-color: currentColor;
+  }
+  > input:focus-visible + label { outline: 2px solid currentColor; outline-offset: -3px; }
+  > label:hover { color: #063E72; }
+
+  > div {
+    flex: 0 0 100%;
+    min-width: 0;
+    border-top: 1px solid #d8dee4;
+    padding-top: 1em;
+  }
+
+  @media screen {
+    > input#dft-vasp:not(:checked) ~ #vasp-settings,
+    > input#dft-ares:not(:checked) ~ #ares-settings { display: none; }
+  }
+
+  @media print {
+    display: block;
+    > label { display: none; }
+    > #vasp-settings::before { content: "VASP"; }
+    > #ares-settings::before { content: "ARES"; }
+  }
+}

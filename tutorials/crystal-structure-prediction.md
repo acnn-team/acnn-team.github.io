@@ -99,7 +99,16 @@ The deployed scripts provide a working template, but cluster paths, DFT input
 parameters, pseudopotentials, and Slurm resources must be checked before the
 workflow is submitted.
 
-For VASP, inspect the generated input template:
+<div class="dft-tabs" role="group" aria-label="DFT backend">
+  <input type="radio" name="dft-backend" id="dft-vasp" aria-controls="vasp-settings" checked>
+  <label for="dft-vasp">VASP</label>
+  <input type="radio" name="dft-backend" id="dft-ares" aria-controls="ares-settings">
+  <label for="dft-ares">ARES</label>
+  <div id="vasp-settings" markdown="1">
+
+The Vienna Ab initio Simulation Package (**VASP**) is a computer program for atomic scale materials modelling, e.g. electronic structure calculations and quantum-mechanical molecular dynamics, from first principles.
+
+Inspect the generated input template:
 
 ```console
 $ vi DFT/dyn_vasp_in
@@ -115,9 +124,6 @@ path to the local cluster:
 $ vi DFT/sub-vasp.sh
 ```
 
-The generated DFT jobs are single-node MPI jobs. Keep the MPI transport
-configured for shared memory within one node.
-
 Prepare one VASP pseudopotential file for each element:
 
 ```console
@@ -126,12 +132,46 @@ $ ls DFT/POTCAR-*
 DFT/POTCAR-B  DFT/POTCAR-Sr
 ```
 
-The training and relaxation scripts also contain cluster-specific Slurm
-settings:
+  </div>
+  <div id="ares-settings" markdown="1">
+
+**ARES** (*Ab initio atomic mateRial modEling Software at JLU*) is a software suite developed independently at Jilin University for first-principles materials modelling at the atomic scale.
+
+After deploying with `-e ares`, inspect the generated input template:
+
+```console
+$ vi DFT/dyn_ares_in
+```
+
+The defaults are `ECUT = 30` Ha and `KSPACING = 0.2` Å⁻¹. Deploying with
+`-p 40` sets `PRESS = 40` (GPa).
+
+Inspect the ARES Slurm script and adapt the environment setup and executable
+path to the local cluster:
+
+```console
+$ vi DFT/sub-ares.sh
+```
+
+Place one UPF pseudopotential per element in `DFT/`. The script matches files
+by the element symbol at the start of each filename.
+
+```console
+$ ls DFT/*.UPF
+
+DFT/B.UPF  DFT/Sr.UPF
+```
+
+  </div>
+</div>
+
+The generated DFT jobs are single-node MPI jobs. Keep the MPI transport
+configured for shared memory within one node.
+
+Also review the environment and resource settings in the training script (usually no changes are needed).
 
 ```console
 $ vi POT/sub.sh
-$ vi RELAX/dyn_batch_relax_bfgs
 ```
 
 > **Note:** Review the environment initialization in every generated Slurm
@@ -150,7 +190,7 @@ Store seed structures as [`.res`
 files]({{ '/technical-reference/res-file/' | relative_url }}):
 
 ```console
-$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res
+$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res    # use ares.log instead for ARES
 $ mv SrB-end-Sr-1.res SEED/
 ```
 
