@@ -15,6 +15,30 @@ IP are redirected without recording. Database errors do not block downloads.
 These are request counts, not completed downloads or unique people. Direct archive
 URLs bypass this entry point. IP addresses and exports must never be committed.
 
+## Website and Cloudflare publication policy
+
+Publish only when the user explicitly requests it. Local testing or a Git commit
+is not authorization to publish.
+
+When publication is requested, update the GitHub Pages website and the existing
+Cloudflare download Worker together as one release task. Regenerate
+`downloads.json` from `_data/releases.yml`, preserving previously published
+versions, and deploy the Worker as well as the website; a website push alone
+does not update the Worker's bundled download list.
+
+For a version-only release, extend the download list so users can download the
+new version. Keep the existing Worker counting/tracking behavior, D1 database
+binding and schema unchanged. All historical rows and counts must remain as they
+are; do not restart statistics from zero or recalculate previous results.
+
+Subsequent real downloads append records through the existing tracking logic,
+with the downloaded version recorded as usual. Do not create download records
+manually as part of deployment. Do not initialize, migrate, clear, truncate,
+recreate, reset or replace the production database for a version-only release.
+
+Verify Worker health, version redirects and the published website. Use read-only
+database checks to confirm that historical records remain intact.
+
 ## Local checks
 
 Requires Node.js 22.12 or newer.
@@ -48,8 +72,9 @@ npx wrangler d1 execute acnn-download-stats --remote --file=schema.sql
 npm run deploy
 ```
 
-For the existing production database, **before deploying this updated Worker**,
-apply the location migration once instead of re-running the CREATE TABLE schema:
+For the existing production database, apply the location migration below only
+if its columns are not already present. Skip it when it has already been
+applied; do not re-run it on every release or re-run the CREATE TABLE schema:
 
 ```sh
 npx wrangler d1 execute acnn-download-stats --remote --file=migrations/0002_add_location.sql
