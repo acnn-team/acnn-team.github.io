@@ -18,6 +18,7 @@ ACNN is designed to connect machine-learning potentials with first-principles ca
 | CALYPSO | Generates candidate structures that can be evaluated and filtered through ACNN active learning. |
 | AIRSS | Generates random structures and provides structure-format utilities used in ACNN workflows. |
 | ARES | Provides first-principles data for ACNN model training and validation. |
+| Quantum ESPRESSO | Provides first-principles data for ACNN model training and validation. |
 | ARES-PHONON | Uses ACNN potentials to accelerate phonon calculations. |
 
 ## LAMMPS
@@ -85,6 +86,10 @@ Typical role in ACNN:
 References:
 
 1. L. Xue, Q. Xu, C. Ma, W. Mi, Y. Wang, Y. Xie, and Y. Ma, _Phys. Rev. B_ **110**, 155157 (2024). [[Link](https://doi.org/10.1103/PhysRevB.110.155157)]
+
+## Quantum ESPRESSO
+
+Use Quantum ESPRESSO with `acnn_deploy -e qe` to run single-point calculations with `pw.x`. ACNN reads `pw.out` to prepare training data and endpoint structures.
 
 ## ARES-PHONON
 

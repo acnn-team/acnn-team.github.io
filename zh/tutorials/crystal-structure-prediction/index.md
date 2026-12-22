@@ -36,13 +36,13 @@ $ acnn_deploy \
     -e vasp
 ```
 
-五个参数均需提供：
+上述 Slurm 示例中五个参数均需提供：
 
 - `-p`：目标压强，单位 GPa。
 - `-s`：化学体系，元素符号应正确区分大小写。
 - `-b`：元素对最小距离，单位 Å。
-- `-n`：Slurm 分区。
-- `-e`：第一性原理后端，选择 `vasp` 或 `ares`。
+- `-n`：Slurm 分区或 Torque 队列。Bash 模式下可省略。
+- `-e`：第一性原理后端，选择 `vasp`、`ares` 或 `qe`。
 
 随机结构生成推荐使用 CALYPSO。在部署命令后加 `-g pyxtal`（或 `--generator pyxtal`）可使用 PyXtal，由包内的 `acnn_xtalgen` 提供初始化和在线优化所需结构。
 
@@ -62,7 +62,7 @@ DFT  PD  POT  RELAX  RSS  SEED  XSF  auto  auto-online
 | --- | --- |
 | `RSS/` | 保存配比输入和结构生成工具。 |
 | `RSS/Base/` | 在线模式自动在此建立第 0 轮的小型初始结构集；离线模式则由用户提前准备大型候选结构池。 |
-| `DFT/` | 准备并提交 VASP 或 ARES 标注计算。 |
+| `DFT/` | 准备并提交 VASP、ARES 或 Quantum ESPRESSO 标注计算。 |
 | `XSF/` | 将已完成的 DFT 输出转换成 [`.xsf`]({{ '/zh/technical-reference/xsf-file/' | relative_url }}) 训练数据。 |
 | `PD/` | 构建凸包和相图文件。 |
 | `POT/` | 生成 ACNN 训练输入并提交训练作业。 |
@@ -89,6 +89,8 @@ DFT  PD  POT  RELAX  RSS  SEED  XSF  auto  auto-online
   <label for="dft-vasp">VASP</label>
   <input type="radio" name="dft-backend" id="dft-ares" aria-controls="ares-settings">
   <label for="dft-ares">ARES</label>
+  <input type="radio" name="dft-backend" id="dft-qe" aria-controls="qe-settings">
+  <label for="dft-qe">QE</label>
   <div id="vasp-settings" markdown="1">
 
 **VASP**（*Vienna Ab initio Simulation Package*）是一款基于第一性原理的原子级材料模拟软件，可用于电子结构计算和量子力学分子动力学模拟等。
@@ -143,6 +145,33 @@ DFT/B.UPF  DFT/Sr.UPF
 ```
 
   </div>
+  <div id="qe-settings" markdown="1">
+
+**Quantum ESPRESSO（QE）** 是一套用于电子结构计算和材料模拟的开源软件，基于密度泛函理论，采用平面波基组和赝势方法。在本工作流中，`pw.x` 通过自洽计算得到每个结构的总能量、原子受力和应力张量。
+
+使用 `-e qe` 部署后，检查生成的输入模板：
+
+```console
+$ vi DFT/dyn_qe_in
+```
+
+默认截断能为 `ecutwfc = 80` Ry。脚本根据 `kspacing = 0.2` Å⁻¹ 和晶胞自动生成 K 点网格，写入 `pw.in`。
+
+检查 QE Slurm 脚本中的环境设置和 `pw.x` 路径：
+
+```console
+$ vi DFT/sub-qe.sh
+```
+
+在 `DFT/` 中为每个元素放置一个以元素符号开头的 UPF 赝势文件。
+
+```console
+$ ls DFT/*.UPF
+
+DFT/B.UPF  DFT/Sr.UPF
+```
+
+  </div>
 </div>
 
 生成的 DFT 作业使用单节点 MPI，通信配置应适用于单节点共享内存。
@@ -164,7 +193,7 @@ $ vi POT/sub.sh
 端点使用 [`.res` 格式]({{ '/zh/technical-reference/res-file/' | relative_url }}) 保存：
 
 ```console
-$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res    # use ares.log instead for ARES
+$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res    # use ares.log for ARES or pw.out for QE
 $ mv SrB-end-Sr-1.res SEED/
 ```
 
@@ -594,7 +623,7 @@ RELAX/IT*/FPC/SCF/
 RELAX/IT*/FPC/OPT/
 ```
 
-VASP 的 `batch_vasp` 为每个结构建立计算目录，写入 `POSCAR`、`INCAR` 和 `POTCAR`，复制并提交作业脚本。主动学习标注采用 `scf` 计算类型。
+VASP 的 `batch_vasp` 为每个结构建立计算目录，写入 `POSCAR`、`INCAR` 和 `POTCAR`，复制并提交作业脚本。两组结构均在 `DFT/IT*/SCF/` 中进行单点自洽计算。
 
 
 
@@ -910,7 +939,7 @@ $ cd ..
 ```
 
 
-ARES 使用相同流程，部署时选择 `-e ares`。
+ARES 和 Quantum ESPRESSO 使用相同流程，部署时分别选择 `-e ares` 或 `-e qe`。
 
 
 换用其他体系

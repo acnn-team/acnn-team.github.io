@@ -8,7 +8,7 @@ sidebar:
   nav: "docs"
 ---
 
-本页介绍 ACNN-CSP 1.4.0 随包提供的命令行工具。
+本页介绍 ACNN-CSP {{ site.data.releases.current.version }} 随包提供的命令行工具。
 
 ## 部署和作业控制
 
@@ -30,12 +30,12 @@ $ acnn_deploy \
 | `-p, --pressure` | 目标压强（GPa）。 |
 | `-s, --seed` | 化学体系，如 `SrB`。 |
 | `-b, --minbonds` | 各元素对的最小距离（Å），包括同种元素。 |
-| `-n, --partition` | Slurm 分区或 Torque 队列。Bash 不使用该值。 |
-| `-e, --backend` | DFT 后端（`vasp` 或 `ares`）。 |
+| `-n, --partition` | Slurm 分区或 Torque 队列。Bash 模式下可省略。 |
+| `-e, --backend` | DFT 后端（`vasp`、`ares` 或 `qe`）。 |
 | `-g, --generator` | 随机生成器：`calypso`（默认）或 `pyxtal`。 |
 | `-S, --scheduler` | 任务系统：`slurm`（默认）、`torque` 或 `bash`。 |
 
-1.4.0 中前五项必填，每个参数只能指定一次。
+Slurm 和 Torque 模式下前五项必填，每个参数只能指定一次。
 
 ### `acnn_sbatch`
 
@@ -142,9 +142,17 @@ $ acnn_dedup -d candidates --reference PD -r -l 3 --format list > selected.list
 
 ## DFT 输出转 seed 结构
 
+### `acnn_findpsd`
+
+按元素顺序列出 ARES 或 QE 的赝势文件名。仅按文件名匹配。
+
+```console
+$ acnn_findpsd -d DFT Sr B
+```
+
 ### `acnn_dft2seed`
 
-将 VASP 或 ARES 计算结果转换为端点 `.res` 文件。
+将 VASP、ARES 或 Quantum ESPRESSO 计算结果转换为端点 `.res` 文件。
 
 ```console
 $ acnn_dft2seed calculation/OUTCAR SEED/Sr.res
@@ -152,9 +160,9 @@ $ acnn_dft2seed calculation/ares.log SEED/B.res
 $ acnn_dft2seed calculation/ SEED/reference.res
 ```
 
-目录中同时有 `OUTCAR` 和 `ares.log` 时，请直接指定文件。
+目录中应有 `OUTCAR`、`ares.log` 或 `pw.out`。存在多个输出文件时，请直接指定文件。
 
-RES 记录外压（GPa）和包含 pV 的整胞焓（eV）。输入不完整时输出 `INCOMPLETE`，保留已有文件。
+RES 记录压强（GPa）和包含 pV 的整胞焓（eV）。输入不完整时输出 `INCOMPLETE`，保留已有文件。
 
 ### `acnn_outcar2seed`
 
@@ -166,17 +174,25 @@ $ acnn_outcar2seed OUTCAR SEED/Sr.res
 
 ### `acnn_ares2seed`
 
-转换已收敛的 ARES 2026 SCF 报告。
+转换已收敛的 ARES 2026 `scf`、`relax` 或 `vc-relax` 报告。
 
 ```console
 $ acnn_ares2seed ares.log SEED/B.res
+```
+
+### `acnn_qe2seed`
+
+转换已收敛的 QE `scf`、`relax` 或 `vc-relax` 结果。固定晶胞计算要求 `pw.out` 中保留 `PRESS` 警告行。`vc-relax` 使用最后一次自洽计算的应力报告中的压强。
+
+```console
+$ acnn_qe2seed pw.out SEED/Sr.res
 ```
 
 ## DFT 输出转 ACNN 训练数据
 
 ### `dft2xsf` 和 VASP 转换器
 
-将一轮 DFT 结果转换为 `.xsf` 训练文件，自动识别计算后端。
+将一轮 DFT 结果转换为 `.xsf` 训练文件，自动识别 VASP、ARES 和 QE。
 
 ```console
 $ dft2xsf DFT XSF 0 SrB
@@ -205,6 +221,15 @@ $ find DFT/IT0/SCF -name ares.log | acnn_ares2xsf -o XSF/IT0 -p IT0_SCF_
 ```
 
 批量转换时，每个计算输出一个文件。跳过不完整的报告，保留已有结果。
+
+### `acnn_qe2xsf`
+
+将 Quantum ESPRESSO 单点 SCF 结果转换为 `.xsf` 文件。
+
+```console
+$ acnn_qe2xsf calculation/pw.out > sample.xsf
+$ acnn_qe2xsf -d DFT/IT0 -o XSF/IT0
+```
 
 ### `acnn_recycling`
 

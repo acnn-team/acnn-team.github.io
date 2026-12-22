@@ -47,14 +47,14 @@ $ acnn_deploy \
     -e vasp
 ```
 
-All five options are required:
+The Slurm example requires all five options:
 
 - `-p` specifies the target pressure in GPa.
 - `-s` specifies the chemical system. Element symbols must use their normal
   capitalization.
 - `-b` specifies the minimum pair distances in angstrom.
-- `-n` specifies the Slurm partition.
-- `-e` selects the first-principles backend: `vasp` or `ares`.
+- `-n` specifies the Slurm partition or Torque queue. It is optional in Bash mode.
+- `-e` selects the first-principles backend: `vasp`, `ares` or `qe`.
 
 CALYPSO is the recommended default structure generator. To use PyXtal instead, add `-g pyxtal` (or `--generator pyxtal`) to the deployment command; the bundled `acnn_xtalgen` supplies structures for initialization and online relaxation.
 
@@ -75,7 +75,7 @@ Directory roles:
 | --- | --- |
 | `RSS/` | Stores composition input and structure-generation tools. |
 | `RSS/Base/` | Online mode creates its small iteration-0 bootstrap set here automatically. In offline mode, this is the large user-prepared candidate-structure pool. |
-| `DFT/` | Builds and submits VASP or ARES labeling jobs. |
+| `DFT/` | Builds and submits VASP, ARES or Quantum ESPRESSO labeling jobs. |
 | `XSF/` | Converts finished DFT output into [`.xsf`]({{ '/technical-reference/xsf-file/' | relative_url }}) training data. |
 | `PD/` | Builds convex-hull and phase-diagram files. |
 | `POT/` | Generates ACNN training input and submits training jobs. |
@@ -104,6 +104,8 @@ workflow is submitted.
   <label for="dft-vasp">VASP</label>
   <input type="radio" name="dft-backend" id="dft-ares" aria-controls="ares-settings">
   <label for="dft-ares">ARES</label>
+  <input type="radio" name="dft-backend" id="dft-qe" aria-controls="qe-settings">
+  <label for="dft-qe">QE</label>
   <div id="vasp-settings" markdown="1">
 
 The Vienna Ab initio Simulation Package (**VASP**) is a computer program for atomic scale materials modelling, e.g. electronic structure calculations and quantum-mechanical molecular dynamics, from first principles.
@@ -163,6 +165,33 @@ DFT/B.UPF  DFT/Sr.UPF
 ```
 
   </div>
+  <div id="qe-settings" markdown="1">
+
+**Quantum ESPRESSO (QE)** is an open-source suite for electronic structure calculations and materials modelling based on density functional theory, plane waves and pseudopotentials. In this workflow, `pw.x` performs self-consistent calculations to obtain the total energy, atomic forces and stress tensor for each structure.
+
+After deploying with `-e qe`, inspect the generated input template:
+
+```console
+$ vi DFT/dyn_qe_in
+```
+
+The default cutoff is `ecutwfc = 80` Ry. The script uses `kspacing = 0.2` Å⁻¹ and the cell to generate the k-point grid in `pw.in`.
+
+Check the environment setup and the path to `pw.x` in the QE Slurm script:
+
+```console
+$ vi DFT/sub-qe.sh
+```
+
+Place one UPF pseudopotential per element in `DFT/`. Each filename should begin with the element symbol.
+
+```console
+$ ls DFT/*.UPF
+
+DFT/B.UPF  DFT/Sr.UPF
+```
+
+  </div>
 </div>
 
 The generated DFT jobs are single-node MPI jobs. Keep the MPI transport
@@ -190,7 +219,7 @@ Store seed structures as [`.res`
 files]({{ '/technical-reference/res-file/' | relative_url }}):
 
 ```console
-$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res    # use ares.log instead for ARES
+$ acnn_dft2seed OUTCAR SrB-end-Sr-1.res    # use ares.log for ARES or pw.out for QE
 $ mv SrB-end-Sr-1.res SEED/
 ```
 
@@ -692,7 +721,7 @@ RELAX/IT*/FPC/OPT/
 
 For VASP, `batch_vasp` creates one calculation directory per structure,
 writes `POSCAR`, `INCAR`, and `POTCAR`, copies the job script, and submits
-the job. The active-learning labeling step uses the `scf` calculation type.
+the job. Both groups are labeled by single-point calculations in `DFT/IT*/SCF/`.
 
 
 ### Step 3: Convert DFT Results into ACNN Data
@@ -1040,7 +1069,7 @@ $ cd ..
 ```
 
 
-The same workflow applies to ARES; select `-e ares` at deployment.
+The same workflow applies to ARES and Quantum ESPRESSO. Select `-e ares` or `-e qe` at deployment.
 
 
 Adapting the Template to Another System

@@ -25,7 +25,7 @@ ACNN is designed for problems where direct first-principles calculations are acc
 
 ACNN is primarily written in C++ and based on LibTorch, the C++ distribution of PyTorch. The toolkit can work together with several external programs:
 
-- **VASP, ARES, and other first-principles codes** for generating reference data to train ACNN models.
+- **VASP, ARES, Quantum ESPRESSO, and other first-principles codes** for generating reference data to train ACNN models.
 - **CALYPSO, PyXtal, and AIRSS** for crystal structure generation and ACNN-assisted structure prediction.
 - **LAMMPS** for molecular dynamics simulations using ACNN potentials.
 - **ARES-PHONON and SSCHA** for phonon and anharmonicity calculations accelerated by ACNN potentials.

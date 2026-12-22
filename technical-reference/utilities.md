@@ -8,7 +8,7 @@ sidebar:
   nav: "docs"
 ---
 
-Command-line utilities included in ACNN-CSP 1.4.0.
+Command-line utilities included in ACNN-CSP {{ site.data.releases.current.version }}.
 
 ## Deployment and scheduler helpers
 
@@ -30,12 +30,12 @@ $ acnn_deploy \
 | `-p, --pressure` | Target pressure in GPa. |
 | `-s, --seed` | Chemical system, e.g. `SrB`. |
 | `-b, --minbonds` | Minimum distance for each element pair, including like pairs (Å). |
-| `-n, --partition` | Slurm partition or Torque queue. Bash ignores the value. |
-| `-e, --backend` | DFT backend (`vasp` or `ares`). |
+| `-n, --partition` | Slurm partition or Torque queue. Optional in Bash mode. |
+| `-e, --backend` | DFT backend (`vasp`, `ares` or `qe`). |
 | `-g, --generator` | Random generator: `calypso` (default) or `pyxtal`. |
 | `-S, --scheduler` | Task system: `slurm` (default), `torque` or `bash`. |
 
-The first five options are required in 1.4.0. Each option may appear only once.
+Slurm and Torque require the first five options. Each option may appear only once.
 
 ### `acnn_sbatch`
 
@@ -142,9 +142,17 @@ Volume and enthalpy are per formula unit. For each composition, the lowest entha
 
 ## DFT output to seed structures
 
+### `acnn_findpsd`
+
+List pseudopotential filenames in element order for ARES or QE. Matching uses filenames only.
+
+```console
+$ acnn_findpsd -d DFT Sr B
+```
+
 ### `acnn_dft2seed`
 
-Convert a VASP or ARES calculation to an endpoint `.res` file.
+Convert a VASP, ARES or Quantum ESPRESSO calculation to an endpoint `.res` file.
 
 ```console
 $ acnn_dft2seed calculation/OUTCAR SEED/Sr.res
@@ -152,9 +160,9 @@ $ acnn_dft2seed calculation/ares.log SEED/B.res
 $ acnn_dft2seed calculation/ SEED/reference.res
 ```
 
-A directory must contain either `OUTCAR` or `ares.log`. If both exist, specify the file.
+A directory must contain one of `OUTCAR`, `ares.log` or `pw.out`. If several exist, specify the file.
 
-The RES file records external pressure (GPa) and total cell enthalpy (eV), including pV. Incomplete input reports `INCOMPLETE` and leaves existing files unchanged.
+The RES file records pressure (GPa) and total cell enthalpy (eV), including pV. Incomplete input reports `INCOMPLETE` and leaves existing files unchanged.
 
 ### `acnn_outcar2seed`
 
@@ -166,17 +174,25 @@ $ acnn_outcar2seed OUTCAR SEED/Sr.res
 
 ### `acnn_ares2seed`
 
-Convert a converged ARES 2026 SCF report.
+Convert a converged ARES 2026 `scf`, `relax` or `vc-relax` report.
 
 ```console
 $ acnn_ares2seed ares.log SEED/B.res
+```
+
+### `acnn_qe2seed`
+
+Convert a converged QE `scf`, `relax` or `vc-relax` report. Fixed-cell calculations require a `PRESS` warning in `pw.out`. For `vc-relax`, the pressure comes from the final SCF stress report.
+
+```console
+$ acnn_qe2seed pw.out SEED/Sr.res
 ```
 
 ## DFT output to ACNN training data
 
 ### `dft2xsf` and the VASP converters
 
-Convert DFT results from one iteration to `.xsf` training files. The backend is detected automatically.
+Convert DFT results from one iteration to `.xsf` training files. VASP, ARES and QE are detected automatically.
 
 ```console
 $ dft2xsf DFT XSF 0 SrB
@@ -205,6 +221,15 @@ $ find DFT/IT0/SCF -name ares.log | acnn_ares2xsf -o XSF/IT0 -p IT0_SCF_
 ```
 
 Batch mode writes one file per calculation. Incomplete reports are skipped without overwriting existing results.
+
+### `acnn_qe2xsf`
+
+Convert Quantum ESPRESSO single-point SCF results to `.xsf` files.
+
+```console
+$ acnn_qe2xsf calculation/pw.out > sample.xsf
+$ acnn_qe2xsf -d DFT/IT0 -o XSF/IT0
+```
 
 ### `acnn_recycling`
 

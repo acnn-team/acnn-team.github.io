@@ -18,6 +18,7 @@ ACNN 的作用是把机器学习势与第一性原理计算、结构搜索、分
 | CALYPSO | 生成候选结构，并交给 ACNN 主动学习流程评估和筛选。 |
 | AIRSS | 生成随机结构，并提供 ACNN 工作流常用的结构格式工具。 |
 | ARES | 为 ACNN 模型训练和验证提供第一性原理数据。 |
+| Quantum ESPRESSO | 为 ACNN 模型训练和验证提供第一性原理数据。 |
 | ARES-PHONON | 使用 ACNN 势加速声子计算。 |
 
 ## LAMMPS
@@ -85,6 +86,10 @@ Typical role in ACNN:
 参考文献：
 
 1. L. Xue, Q. Xu, C. Ma, W. Mi, Y. Wang, Y. Xie, and Y. Ma, _Phys. Rev. B_ **110**, 155157 (2024). [[Link](https://doi.org/10.1103/PhysRevB.110.155157)]
+
+## Quantum ESPRESSO
+
+部署时使用 `acnn_deploy -e qe`，通过 `pw.x` 进行单点计算。ACNN 读取 `pw.out`，生成训练数据和端点结构。
 
 ## ARES-PHONON
 

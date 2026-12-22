@@ -39,15 +39,22 @@
     padding-top: 1em;
   }
 
+  @media (max-width: 38em) {
+    column-gap: .5em;
+    > label { padding-inline: .5em; }
+  }
+
   @media screen {
     > input#dft-vasp:not(:checked) ~ #vasp-settings,
-    > input#dft-ares:not(:checked) ~ #ares-settings { display: none; }
+    > input#dft-ares:not(:checked) ~ #ares-settings,
+    > input#dft-qe:not(:checked) ~ #qe-settings { display: none; }
   }
 
   @media print {
     display: block;
     > label { display: none; }
     > #vasp-settings::before { content: "VASP"; }
+    > #qe-settings::before { content: "Quantum ESPRESSO"; }
     > #ares-settings::before { content: "ARES"; }
   }
 }

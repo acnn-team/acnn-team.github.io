@@ -24,7 +24,7 @@ ACNN 面向的是这样一类问题：第一性原理计算足够准确，但计
 
 ACNN 主要使用 C++ 编写，并基于 LibTorch（PyTorch 的 C++ 发行版）实现。它可以与多种外部程序协同工作：
 
-- **VASP、ARES 等第一性原理程序**：提供用于训练 ACNN 模型的参考数据。
+- **VASP、ARES、Quantum ESPRESSO 等第一性原理程序**：提供用于训练 ACNN 模型的参考数据。
 - **CALYPSO、PyXtal 和 AIRSS**：用于晶体结构生成和 ACNN 辅助的结构预测。
 - **LAMMPS**：使用 ACNN 势开展分子动力学模拟。
 - **ARES-PHONON 和 SSCHA**：使用 ACNN 势加速声子与非谐性质计算。
