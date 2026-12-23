@@ -250,11 +250,13 @@ $ acnn_checkdt -f 50 XSF/IT0
 
 独立工具默认为 75 eV/Å 和当前目录，被拒绝的文件会去掉 `.xsf` 后缀，从后续训练扫描中排除。
 
-## 谐声子计算
+<a id="谐声子计算"></a>
+
+## 简谐声子计算
 
 ### `acnn_phonon`
 
-用 ACNN 模型计算力常数和声子：
+使用 ACNN 模型计算二阶力常数和简谐声子谱。
 
 ```console
 $ acnn_phonon model-last candidate.res -o candidate.phonon

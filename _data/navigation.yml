@@ -36,6 +36,8 @@ en:
       children:
         - title: Crystal structure prediction
           url: /tutorials/crystal-structure-prediction/
+        - title: Harmonic phonon calculations
+          url: /tutorials/phonon/
 
     - title: External Links
       children:
@@ -78,6 +80,8 @@ zh:
       children:
         - title: 晶体结构预测
           url: /zh/tutorials/crystal-structure-prediction/
+        - title: 简谐声子计算
+          url: /zh/tutorials/phonon/
     - title: 外部链接
       children:
         - title: Ma Group

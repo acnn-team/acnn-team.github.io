@@ -1095,3 +1095,5 @@ $ cd RELAX && ./ppr >> log 2>&1 && cd ..
 ```
 
 > ACNN 已在多个体系中经过测试，表现出较高的效率、可靠性和成功率（不会使用的人除外）。
+
+[下一篇教程 · 简谐声子计算]({{ '/zh/tutorials/phonon/' | relative_url }})
