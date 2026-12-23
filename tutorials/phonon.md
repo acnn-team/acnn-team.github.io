@@ -33,7 +33,6 @@ Open `band_dos.png` and look for imaginary modes, shown as negative frequencies.
 
 The figure compares the harmonic phonon dispersions and densities of states of SrB₄ and SrB₆ at 50 GPa calculated with ACNN (red) and DFT (black) using 2 × 2 × 2 supercells.
 
-![Harmonic phonon dispersions of SrB₄ and SrB₆ at 50 GPa with DFT in black and ACNN in red]({{ '/assets/images/phonon/SrB-50GPa-comparison.png' | relative_url }})
-{: style="display: block; width: 90%; max-width: 820px; min-width: min(100%, 560px); margin: 1.5em auto;" }
+{% include phonon-comparison.html alt="Harmonic phonon dispersions of SrB₄ and SrB₆ at 50 GPa with DFT in black and ACNN in red" %}
 
 For more accurate phonon frequencies, fine-tune the ACNN potential using DFT forces from small atomic displacements around the relaxed structure, then verify the resulting phonon dispersion against DFT.

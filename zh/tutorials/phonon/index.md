@@ -33,7 +33,6 @@ $ acnn_phonon model-100000 SrB6.res -p 50 --supercell 2 2 2 --mesh 60 60 60 -o S
 
 下图对比了 50 GPa 下采用 2 × 2 × 2 超胞计算的 SrB₄ 和 SrB₆ 简谐声子谱及声子态密度，红线为 ACNN，黑线为 DFT。
 
-![50 GPa 下 SrB₄ 和 SrB₆ 的简谐声子谱对比，黑线为 DFT，红线为 ACNN]({{ '/assets/images/phonon/SrB-50GPa-comparison.png' | relative_url }})
-{: style="display: block; width: 90%; max-width: 820px; min-width: min(100%, 560px); margin: 1.5em auto;" }
+{% include phonon-comparison.html alt="50 GPa 下 SrB₄ 和 SrB₆ 的简谐声子谱对比，黑线为 DFT，红线为 ACNN" %}
 
 如需更准确的声子频率，建议对弛豫后的结构施加微小原子位移，用 DFT 计算得到的原子力微调 ACNN 势，再与 DFT 声子谱对比验证。
