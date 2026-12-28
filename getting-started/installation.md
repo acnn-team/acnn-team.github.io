@@ -32,26 +32,12 @@ After Conda installation, the environment includes
 
 ### Installation
 
-#### 1. Download and verify the released Conda channel
+#### 1. Download the released Conda channel
 
-Download both files from the [Download page]({{ '/download/' | relative_url }}):
+Download the following archive from the [Download page]({{ '/download/' | relative_url }}):
 
 ```text
 acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz
-acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz.sha256
-```
-
-Place them in the same directory, then verify the archive.
-
-```bash
-sha256sum -c \
-  acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz.sha256
-```
-
-Expected result:
-
-```text
-acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz: OK
 ```
 
 ---

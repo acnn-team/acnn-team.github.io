@@ -32,26 +32,12 @@ Conda 安装完成后，环境中包含：
 
 ### 安装
 
-#### 1. 下载并校验发布的 Conda channel
+#### 1. 下载发布的 Conda channel
 
-从[下载页面]({{ '/zh/download/' | relative_url }})下载这两个文件：
+从[下载页面]({{ '/zh/download/' | relative_url }})下载以下压缩包：
 
 ```text
 acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz
-acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz.sha256
-```
-
-将它们放在同一目录后，先校验压缩包：
-
-```bash
-sha256sum -c \
-  acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz.sha256
-```
-
-预期结果：
-
-```text
-acnn-csp-{{ site.data.releases.current.version }}-linux-64-conda-channel.tar.gz: OK
 ```
 
 ---
