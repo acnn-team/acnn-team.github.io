@@ -74,6 +74,8 @@ conda-bld/
 
 #### 3. 创建新环境
 
+> **建议全新安装 1.4.3。** 从 1.4.1 原地升级可能保留旧版 AIRSS，导致凸包计算修复未生效。如果已有名为 `acnn` 的环境，请按下方“更新”一节操作。
+
 ```bash
 conda create -n acnn \
     --override-channels \
@@ -161,6 +163,7 @@ acnn_xtalgen
 
 - LibTorch (CPU)
 - OpenBLAS
+- SLEEF
 - PyXtal 1.1.5、ASE-GA、Phonopy、SeeK-path 及其 Python 依赖
 
 不需要手动安装这些依赖。
@@ -169,17 +172,16 @@ acnn_xtalgen
 
 ### 更新
 
-解压 {{ site.data.releases.current.version }} channel 压缩包后，可以用下面的命令更新已有环境：
+请在空目录中解压 1.4.3 安装包，然后创建独立环境，保留原有的 `acnn` 环境。
 
 ```bash
-conda activate acnn
-
-conda install \
+conda create -n acnn143 \
     --override-channels \
     -c "file://$PWD/conda-bld" \
     -c conda-forge \
     acnn-suite={{ site.data.releases.current.version }}
 
+conda activate acnn143
 acnn-check
 ```
 

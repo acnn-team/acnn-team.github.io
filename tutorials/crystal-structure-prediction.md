@@ -280,6 +280,8 @@ The first column is a chemical formula. The second column is the total number
 of structures requested for that formula during each online search stage.
 Duplicate formulas are merged by summing their requested structure counts.
 
+To search for pure elements as well, add `Sr` and `B` to `comp.txt`. For a ternary system, you can also include binary compositions.
+
 Start conservatively with about 10 structures per composition. As the
 active-learning iterations proceed, increase this number gradually rather
 than requesting thousands of structures at the beginning.
@@ -818,14 +820,16 @@ It collects all available iteration training data, determines the data count,
 and writes the ACNN input. Important generated defaults include:
 
 ```text
-types         = Sr,B
-rcut          = 6.5
-acut          = 6.0
-nbatch        = 1e5
-batchsize     = 4
-device        = cpu
-float_type    = float64
-hasattention  = false
+types            = Sr,B
+rcut             = 6.5
+acut             = 6.0
+nbatch           = 1e5
+batchsize        = 4
+device           = cpu
+float_type       = float64
+hasattention     = false
+cache_structure  = true
+cache_derivative = true
 ```
 
 Restart behavior:
@@ -907,6 +911,8 @@ The ACNN command has the form:
 ```console
 $ acnn_relax -p 40 -m MODEL -t Sr,B
 ```
+
+Keep the full list of model elements in model order (`-t Sr,B`), even for pure Sr. For mixed-precision relaxation, add `-f float32`. ACNN switches to FP64 near convergence.
 
 Generated and relaxed files are organized under `RELAX/IT*/` by composition
 and batch.

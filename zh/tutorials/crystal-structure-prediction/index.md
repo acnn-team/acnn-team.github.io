@@ -246,6 +246,8 @@ Sr3B       10
 
 第一列为化学式，第二列为该化学式在每轮在线搜索中请求的总结构数。重复的化学式字符串会合并，结构数量相加。
 
+如需同时搜索单质，可在 `comp.txt` 中加入 `Sr` 和 `B`。三元体系也可以加入二元配比。
+
 初期可从每个配比约 10 个结构开始。随着主动学习迭代推进，再逐步增加数量。
 
 一个实用指标是当前迭代 `RELAX/IT*/LIM` 中的文件数：
@@ -711,14 +713,16 @@ Bash 部署的训练脚本为 `POT/IT0/TRAINSrB.sh`。
 脚本汇总各轮可用训练数据、确定数据量并写入 ACNN 输入。重要默认参数包括：
 
 ```text
-types         = Sr,B
-rcut          = 6.5
-acut          = 6.0
-nbatch        = 1e5
-batchsize     = 4
-device        = cpu
-float_type    = float64
-hasattention  = false
+types            = Sr,B
+rcut             = 6.5
+acut             = 6.0
+nbatch           = 1e5
+batchsize        = 4
+device           = cpu
+float_type       = float64
+hasattention     = false
+cache_structure  = true
+cache_derivative = true
 ```
 
 续训方式为：
@@ -794,6 +798,8 @@ ACNN 命令形式为：
 ```console
 $ acnn_relax -p 40 -m MODEL -t Sr,B
 ```
+
+即使只优化单质 Sr，`-t` 仍需按模型中的顺序指定完整元素列表 `Sr,B`。如需混合精度优化，可加 `-f float32`，程序会在接近收敛时自动切换到 FP64。
 
 生成及优化结果按配比和 batch 放在 `RELAX/IT*/` 下。
 

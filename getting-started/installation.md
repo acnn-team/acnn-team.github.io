@@ -74,6 +74,8 @@ conda-bld/
 
 #### 3. Create a new environment
 
+> **We recommend a fresh installation of 1.4.3.** An in-place upgrade from 1.4.1 may retain the older AIRSS package without the convex-hull fix. If you already have an environment named `acnn`, see “Updating” below.
+
 ```bash
 conda create -n acnn \
     --override-channels \
@@ -161,6 +163,7 @@ The following runtime libraries are installed automatically by Conda during inst
 
 - LibTorch (CPU)
 - OpenBLAS
+- SLEEF
 - PyXtal 1.1.5, ASE-GA, Phonopy, SeeK-path and their Python dependencies
 
 No manual installation of these dependencies is required.
@@ -169,17 +172,16 @@ No manual installation of these dependencies is required.
 
 ### Updating
 
-After extracting the {{ site.data.releases.current.version }} channel archive, update the existing environment with
+Extract the 1.4.3 archive in an empty directory and create a separate environment to keep your existing `acnn` environment intact.
 
 ```bash
-conda activate acnn
-
-conda install \
+conda create -n acnn143 \
     --override-channels \
     -c "file://$PWD/conda-bld" \
     -c conda-forge \
     acnn-suite={{ site.data.releases.current.version }}
 
+conda activate acnn143
 acnn-check
 ```
 
