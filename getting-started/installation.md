@@ -60,7 +60,7 @@ conda-bld/
 
 #### 3. Create a new environment
 
-> **We recommend a fresh installation of 1.4.3.** An in-place upgrade from 1.4.1 may retain the older AIRSS package without the convex-hull fix. If you already have an environment named `acnn`, see “Updating” below.
+> **We recommend a fresh installation of {{ site.data.releases.current.version }}.** An in-place upgrade from 1.4.1 may retain the older AIRSS package without the convex-hull fix. If you already have an environment named `acnn`, see “Updating” below.
 
 ```bash
 conda create -n acnn \
@@ -158,16 +158,16 @@ No manual installation of these dependencies is required.
 
 ### Updating
 
-Extract the 1.4.3 archive in an empty directory and create a separate environment to keep your existing `acnn` environment intact.
+Extract the {{ site.data.releases.current.version }} archive in an empty directory and create a separate environment to keep your existing `acnn` environment intact.
 
 ```bash
-conda create -n acnn143 \
+conda create -n acnn144 \
     --override-channels \
     -c "file://$PWD/conda-bld" \
     -c conda-forge \
     acnn-suite={{ site.data.releases.current.version }}
 
-conda activate acnn143
+conda activate acnn144
 acnn-check
 ```
 

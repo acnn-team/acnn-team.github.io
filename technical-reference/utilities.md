@@ -428,6 +428,8 @@ $ acnn -eval in.acnn.tmp
 
 then analyzes the output with `evalan.py`. The raw evaluation output is written to `eval-<model_basename>-<dataset_basename>`.
 
+For feed-forward models, set `thread` in `in.acnn` to evaluate structures in parallel. To check results with FP64 automatic differentiation, run `acnn -eval-ad in.acnn` with a model that uses `types` and no attention.
+
 ### `acnn_estvol`
 
 Estimate per-element atomic volumes from `.res` structures using a least-squares fit.

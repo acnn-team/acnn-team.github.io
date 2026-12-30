@@ -430,6 +430,8 @@ $ acnn -eval in.acnn.tmp
 
 然后用 `evalan.py` 分析输出。原始评估结果写入 `eval-<model_basename>-<dataset_basename>`。
 
+对于前馈模型，可在 `in.acnn` 中设置 `thread` 并行评估多个结构。使用 `types` 且不含注意力机制的模型还可运行 `acnn -eval-ad in.acnn`，用 FP64 自动微分核对结果。
+
 ### `acnn_estvol`
 
 从 `.res` 结构中用最小二乘拟合估计每种元素的原子体积。
